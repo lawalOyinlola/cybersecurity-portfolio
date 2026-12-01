@@ -24,8 +24,8 @@
 | Score | Level | Meaning over the next 12 months | Evidence that points here |
 |---|---|---|---|
 | 1 | Rare | Less than 5% | No sign of it at SigKollect or at similar companies |
-| 2 | Unlikely | 5% to 20% | Seen at similar companies, not at SigKollect |
-| 3 | Possible | 20% to 50% | Attempts seen at SigKollect, or common at similar companies |
+| 2 | Unlikely | 5% to under 20% | Seen at similar companies, not at SigKollect |
+| 3 | Possible | 20% to under 50% | Attempts seen at SigKollect, or common at similar companies |
 | 4 | Likely | 50% to 80% | It happened at SigKollect in the last two years and the cause is only partly fixed |
 | 5 | Almost certain | More than 80% | It happened at SigKollect in 2026 and the cause is still open |
 
