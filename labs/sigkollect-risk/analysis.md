@@ -4,7 +4,8 @@ The second lab in the SigKollect programme turns the evidence from lab 1 into a 
 for a fictional Lagos payments company: 37 assets, 18 risks scored on a 5 × 5 grid with a written
 reason for every score, a treatment plan of 24 actions, annualised loss expectancy for two risks,
 heat maps before and after treatment, and a three-page board paper that asks for three decisions.
-Every output is built from two CSV files by one script, so no figure is typed twice.
+Every output is built by one script from the two CSV files and the ALE worksheet's result table, so
+no figure is typed twice.
 
 ## ⏱️ Two-minute view
 
@@ -178,7 +179,12 @@ Keycloak, which treats the leaver, access-review and least-privilege risks here.
   [`threat-catalogue.md`](./dist/threat-catalogue.md) and
   [`vulnerability-list.md`](./dist/vulnerability-list.md).
 - [`tools/build-register.py`](./tools/build-register.py): run `python3 tools/build-register.py`
-  from this folder to rebuild `dist/`. It needs Python 3 and, for the PDF only, Google Chrome.
+  from this folder to rebuild `dist/`. It needs Python 3 and, for the PDF only, Google Chrome at
+  `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`, or another Chrome or Chromium
+  binary named in the `CHROME` environment variable (`CHROME=/usr/bin/chromium python3 ...`).
+  Without one, it builds everything else and says it skipped the paper. It reads the ALE results
+  from `register/ale.md`; it does not recalculate them, so rework those tables by hand after
+  changing an assumption.
 - [`CLAUDE.md`](./CLAUDE.md): the learning-mode rules I set for the AI assistant across this
   programme.
 
