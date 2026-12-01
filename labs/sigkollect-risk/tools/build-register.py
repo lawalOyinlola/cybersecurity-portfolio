@@ -19,9 +19,12 @@ changed for this folder. D-numbers refer to that workspace's decision log.
 
 Works out each risk's score, level and appetite check, so nobody types them by hand
 (scales.md, "Risk levels and the appetite"). Needs only the Python standard library, plus
-Google Chrome for the PDF (D-84). Nothing is downloaded.
+Google Chrome for the PDF (D-84): the macOS path by default, or the binary named in the CHROME
+environment variable. Without it the paper is skipped. Nothing is downloaded.
 """
 import csv
+import math
+import os
 import re
 import subprocess
 import sys
@@ -37,7 +40,8 @@ PLAN = LAB / "treatment-plan.csv"
 ALE = LAB / "ale.md"
 ASSETS = LAB / "asset-inventory.md"
 DIST = ROOT / "dist"
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+# Set CHROME to use another Chrome or Chromium binary; without one the paper is skipped.
+CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 
 PAPER_VERSION = "1.0"
 PAPER_DATE = "1 December 2026"
@@ -158,8 +162,11 @@ def load_ale():
     rows = []
     for line in section[1].splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) == 6 and re.fullmatch(r"R-\d+", cells[0]):
-            rows.append(cells)
+        if not re.fullmatch(r"R-\d+", cells[0]):
+            continue
+        if len(cells) != 6:
+            sys.exit(f"{ALE.name}: Result row {cells[0]} has {len(cells)} cells, expected 6")
+        rows.append(cells)
     if not rows:
         sys.exit(f"{ALE.name}: the Result table has no risk rows")
     return rows
@@ -264,8 +271,12 @@ def chip(x, y, risk, stage):
 def heatmap(risks, stage, heading, compact=False):
     """A 5 x 5 grid. compact=True drops the title and legend, for the board paper."""
     top = 20 if compact else 120
+    # Every chip stays inside its cell: the cells grow to fit the fullest one, two chips a row.
+    fullest = max(sum(1 for r in risks if (r[stage]["l"], r[stage]["i"]) == (lik, imp))
+                  for lik in range(1, 6) for imp in range(1, 6))
+    cell_h = max(CELL_H, 26 + math.ceil(fullest / 2) * (CHIP_H + 4) + 6)
     width = LEFT + 5 * CELL_W + 40
-    height = top + 5 * CELL_H + (70 if compact else 180)
+    height = top + 5 * cell_h + (70 if compact else 180)
     out = [f"<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}' "
            f"viewBox='0 0 {width} {height}' role='img' aria-label='{escape(heading)}'>",
            f"<rect width='100%' height='100%' fill='#fbfaf7'/>"]
@@ -280,8 +291,8 @@ def heatmap(risks, stage, heading, compact=False):
     # Cells: impact runs left to right, likelihood bottom to top.
     for lik in range(1, 6):
         for imp in range(1, 6):
-            x, y = LEFT + (imp - 1) * CELL_W, top + (5 - lik) * CELL_H
-            out.append(f"<rect x='{x}' y='{y}' width='{CELL_W}' height='{CELL_H}' "
+            x, y = LEFT + (imp - 1) * CELL_W, top + (5 - lik) * cell_h
+            out.append(f"<rect x='{x}' y='{y}' width='{CELL_W}' height='{cell_h}' "
                        f"fill='{level(lik * imp)[1]}' stroke='#fbfaf7' stroke-width='3'/>")
             out.append(f"<text x='{x + CELL_W - 8}' y='{y + 18}' text-anchor='end' {FONT} "
                        f"font-size='12' fill='#7a6e66'>{lik * imp}</text>")
@@ -295,19 +306,19 @@ def heatmap(risks, stage, heading, compact=False):
 
     # Axes.
     for n in range(1, 6):
-        out.append(f"<text x='{LEFT + (n - 0.5) * CELL_W}' y='{top + 5 * CELL_H + 24}' "
+        out.append(f"<text x='{LEFT + (n - 0.5) * CELL_W}' y='{top + 5 * cell_h + 24}' "
                    f"text-anchor='middle' {FONT} font-size='15' fill='#1f1a17'>{n}</text>")
-        out.append(f"<text x='{LEFT - 18}' y='{top + (5 - n + 0.5) * CELL_H + 5}' "
+        out.append(f"<text x='{LEFT - 18}' y='{top + (5 - n + 0.5) * cell_h + 5}' "
                    f"text-anchor='middle' {FONT} font-size='15' fill='#1f1a17'>{n}</text>")
-    out.append(f"<text x='{LEFT + 2.5 * CELL_W}' y='{top + 5 * CELL_H + 52}' text-anchor='middle' "
+    out.append(f"<text x='{LEFT + 2.5 * CELL_W}' y='{top + 5 * cell_h + 52}' text-anchor='middle' "
                f"{FONT} font-size='16' font-weight='700' fill='#1f1a17'>Impact</text>")
-    mid_y = top + 2.5 * CELL_H
+    mid_y = top + 2.5 * cell_h
     out.append(f"<text x='{LEFT - 62}' y='{mid_y}' text-anchor='middle' {FONT} font-size='16' "
                f"font-weight='700' fill='#1f1a17' transform='rotate(-90 {LEFT - 62} {mid_y})'>"
                f"Likelihood</text>")
 
     if not compact:
-        ly = top + 5 * CELL_H + 84
+        ly = top + 5 * cell_h + 84
         x = LEFT
         for _, name, colour in LEVELS:
             out.append(f"<rect x='{x}' y='{ly}' width='18' height='18' fill='{colour}'/>"
@@ -390,6 +401,23 @@ def board_paper(risks, plan, ale):
         "<tr>" + "".join(f"<td{' class=n' if k < 5 else ''}>{escape(c)}</td>" for k, c in enumerate(row))
         + "</tr>" for row in ale)
 
+    # The comparison is worked out from the Result rows, so it cannot disagree with them.
+    def dollars(cell):
+        if not re.fullmatch(r"\$[\d,]+", cell):
+            sys.exit(f"{ALE.name}: expected a dollar amount like $1,230, got {cell!r}")
+        return int(cell[1:].replace(",", ""))
+
+    lines = []
+    for rid, _, _, drop, cost, _ in ale:
+        drop_n, cost_n = dollars(drop), dollars(cost)
+        if drop_n > cost_n:
+            lines.append(f"For {rid}, {cost} a year removes {drop} of expected loss a year, "
+                         f"about {drop_n / cost_n:.0f} times its cost.")
+        else:
+            lines.append(f"For {rid}, {cost} a year removes only {drop} of expected loss a year, "
+                         f"so it does not pay for itself on this risk alone.")
+    ale_text = escape(" ".join(lines))
+
     key = "".join(f"<span style='background:{c}'></span>{n}" for _, n, c in LEVELS)
     key += ("<span style='background:#3b2a26;border-radius:2mm;width:6mm'></span>above its appetite"
             "<span style='border:1px solid #3b2a26;border-radius:2mm;width:6mm'></span>within")
@@ -464,9 +492,7 @@ risk's category. The board accepts each once its last action is done and its tes
 Every input is an assumption, written down and numbered in the ALE worksheet.</p>
 <table><thead><tr><th>Risk</th><th>ALE today</th><th>ALE after</th><th>Yearly drop</th>
 <th>Yearly cost</th><th>Worth it on this risk alone?</th></tr></thead><tbody>{ale_rows}</tbody></table>
-<p>The controls for payout fraud (R-13) pay for themselves several times over. Insurance does not pay
-for itself on the supplier risk (R-15) alone, which is why it is bought to cover every breach risk. About
-half of a supplier breach's cost is merchants who leave, and no policy pays for that.</p>
+<p>{ale_text}</p>
 
 </body></html>"""
 
@@ -504,7 +530,7 @@ def main():
         pdf = build_pdf(board_paper(risks, plan, ale), f"sigkollect-board-risk-paper-v{PAPER_VERSION}")
         print(f"wrote {pdf.relative_to(ROOT)}")
     else:
-        print("skipped the board paper: Google Chrome not found")
+        print(f"skipped the board paper: no Chrome at {CHROME} (set CHROME to its path)")
     for r in risks:
         i, s = r["inherent"], r["residual"]
         print(f"{r['id']}  {i['l']}x{i['i']}={i['score']:>2} {i['level']:<8} -> "
