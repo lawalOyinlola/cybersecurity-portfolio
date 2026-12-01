@@ -1,7 +1,8 @@
 # SigKollect ALE: R-13 and R-15
 
 > Filled by the agent at Lawal's request (D-81), with every assumption numbered below. Lawal accepted
-> the assumptions as written on 2026-11-30 (D-82); change one and the sums follow from it. Plan, lab 2 step 7:
+> the assumptions as written on 2026-11-30 (D-82). The sums are worked by hand: change an assumption,
+> then update the calculation tables and the Result rows before the build. Plan, lab 2 step 7:
 > every input is sourced or marked as an assumption.
 
 **SigKollect is fictional.** This document is part of a lab. All amounts are US dollars, rounded.
@@ -16,7 +17,7 @@
   cost.
 
 The 5 × 5 likelihood bands give the ARO range for an event that happens at most once a year: 1 under
-0.05, 2 from 0.05 to 0.2, 3 from 0.2 to 0.5, 4 from 0.5 to 0.8, 5 above 0.8. Each ARO below sits
+0.05, 2 from 0.05 to under 0.2, 3 from 0.2 to under 0.5, 4 from 0.5 to 0.8, 5 above 0.8. Each ARO below sits
 inside the band of the risk's likelihood score, so the ALE and the register agree.
 
 ## Facts used (sourced)
@@ -127,5 +128,6 @@ the money tells a sharper story. R-13's controls are cheap and remove almost all
 R-15's insurance only makes sense as cover for several risks at once, and half of R-15's loss is
 lost trust that no policy pays for.
 
-Change any assumption and the sums change with it. A-2 (payout frequency), A-15 (people affected)
+Changing an assumption does not update the sums: rework the calculation tables and the Result rows
+by hand, then run the build. A-2 (payout frequency), A-15 (people affected)
 and A-21 (the premium) move the results most.
