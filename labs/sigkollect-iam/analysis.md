@@ -153,10 +153,12 @@ no last sign-in on the user, so an event store that expires in 30 days makes a p
 
 ## 🧠 What this demonstrates
 
-Identity lifecycle as a control with a source of truth: the HR file decides, Keycloak follows, and a
-catalogue role (a `ROLE-*` realm role) or an enabled state changed anywhere else is put back on the
-next run. It shows least privilege applied to the
-automation itself (two service accounts, each tested for what it cannot do), the difference between
+Identity lifecycle as a control with a source of truth: the HR file decides and Keycloak follows.
+For an active person, a catalogue role (a `ROLE-*` realm role) changed anywhere else is put back on
+the next run, and an account HR says should be disabled is disabled again if someone re-enables it.
+A suspended person or a leaver keeps the role mappings they had until they are enabled again, and
+orphan accounts and accounts with an invalid HR row are reported, never changed. It shows least
+privilege applied to the automation itself (two service accounts, each tested for what it cannot do), the difference between
 disabling and deleting for the audit trail, why a mover check must remove as well as add, and an
 access review that produces removals rather than signatures. It feeds milestone 2: the conflict
 check for the four role pairs, privileged access with break-glass and time-limited elevation, and
