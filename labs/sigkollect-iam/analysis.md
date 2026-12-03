@@ -95,7 +95,11 @@ decisions were mine, with the assistant helping fill in the sheets.
    the report warns if events expire before 45 days.
 8. **Access review.** `access-review.py prepare` writes one CSV sheet per role owner; `check` stops
    on blank decisions, missing reasons for a remove or a privileged keep, and self-reviews (an
-   owner's own row goes to their manager). Removals go through the HR file and the next JML run.
+   owner's own row goes to their manager). It takes the privileged flag and the owner from the
+   catalogue, not from the editable sheet, and compares the sheets with `manifest.csv`, the list of
+   rows `prepare` wrote, so a deleted, copied or moved row fails the review. Removals go through the
+   HR file and the next JML run. A code review led to the manifest check after the 2026-Q4 review,
+   so that quarter's manifest was built afterwards from the committed sheets.
 
 ![How jml.py reads one HR row: five rules in order, first match wins. Status left, end date passed, suspended, start date in the future, and otherwise active. The example is SK-0042, whose end date has passed while status still says active: a leaver, no account made, and the row flagged for HR.](./images/jml-rules.svg)
 
@@ -147,7 +151,7 @@ no last sign-in on the user, so an event store that expires in 30 days makes a p
 ## 🧠 What this demonstrates
 
 Identity lifecycle as a control with a source of truth: the HR file decides, Keycloak follows, and a
-change made anywhere else does not survive the next run. It shows least privilege applied to the
+realm role or an enabled state changed anywhere else is put back on the next run. It shows least privilege applied to the
 automation itself (two service accounts, each tested for what it cannot do), the difference between
 disabling and deleting for the audit trail, why a mover check must remove as well as add, and an
 access review that produces removals rather than signatures. It feeds milestone 2: the conflict
@@ -162,6 +166,9 @@ MFA.
   the default roles including `offline_access`, and nobody has MFA. Milestone 2 covers these.
 - Events never expire, which keeps the dormant check honest and lets storage grow without limit.
 - Whether a disabled user's existing sessions and tokens end at once was not tested.
+- The JML script compares realm roles and the enabled state only. It does not inspect client roles,
+  group membership or profile fields, so a client role granted by hand, or a name or email change in
+  the HR file, is not picked up.
 - No SigKollect application reads the roles, so the catalogue's access levels are a design, not an
   enforced control. The HR file is a CSV, not an HR system, and nothing runs the script on a
   schedule.
@@ -179,8 +186,22 @@ python3 tools/build-realm.py         # role-catalogue.md -> realm/sigkollect-rea
 docker compose up -d                 # first start imports the realm
 ```
 
-Then create the two clients in the admin console (<http://localhost:8080/admin/>), add their secrets
-to `.env`, and run `python3 tools/jml.py` (dry run) and `python3 tools/jml.py --apply`.
+Then, in the admin console (<http://localhost:8080/admin/>), realm `sigkollect`, before the first
+run of any script:
+
+1. **Declare `employee_id`** in Realm settings > User profile: an attribute that only admins can view
+   and edit. Keycloak stores only the attributes its user profile declares, so without this step the
+   script's `employee_id` is dropped and no account links to its HR row (D-96).
+2. **Create two confidential clients**, `sigkollect-jml` and `sigkollect-reports`, each with client
+   authentication and service accounts on.
+3. **Give each service account only its `realm-management` roles**: `manage-users`, `view-users` and
+   `view-realm` for `sigkollect-jml` (D-96, D-97); `view-users` and `view-events` for
+   `sigkollect-reports` (D-98).
+4. **Add the `kc-admin-api` client scope** to both clients as a Default scope. Keycloak 26.8.2
+   refuses Admin API tokens without it (401, "Expected audience not available in the token", D-97).
+5. Copy each client's secret from its Credentials tab into `.env`.
+
+Then run `python3 tools/jml.py` (dry run) and `python3 tools/jml.py --apply`.
 
 - [`docker-compose.yml`](./docker-compose.yml) and [`.env.example`](./.env.example): Keycloak and
   PostgreSQL, pinned by digest.
@@ -192,7 +213,7 @@ to `.env`, and run `python3 tools/jml.py` (dry run) and `python3 tools/jml.py --
   [`tools/build-realm.py`](./tools/build-realm.py).
 - [`tools/jml.py`](./tools/jml.py), [`tools/access-report.py`](./tools/access-report.py) and
   [`tools/access-review.py`](./tools/access-review.py): Python 3, standard library only.
-- [`reviews/2026-Q4/`](./reviews/2026-Q4/): the nine filled sheets and the summary.
+- [`reviews/2026-Q4/`](./reviews/2026-Q4/): the nine filled sheets, the manifest and the summary.
 - [`CLAUDE.md`](./CLAUDE.md): the learning-mode rules I set for the AI assistant across this
   programme.
 
