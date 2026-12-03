@@ -1,0 +1,8 @@
+role_id,privileged,employee_id,name,team,job_title,manager_id,last_sign_in,self_review,decision,reason,reviewer_id,review_date
+ROLE-OPS-AGENT,no,SK-0028,Blessing Akpan,Customer Operations,Support agent,SK-0024,never,no,keep,Answers tickets; bank details masked,SK-0008,2026-12-03
+ROLE-OPS-AGENT,no,SK-0029,Chinedu Okeke,Customer Operations,Support agent,SK-0025,never,no,keep,Answers tickets; bank details masked,SK-0008,2026-12-03
+ROLE-OPS-AGENT,no,SK-0026,Hauwa Lawan,Customer Operations,Support agent,SK-0024,never,no,keep,Answers tickets; bank details masked,SK-0008,2026-12-03
+ROLE-OPS-AGENT,no,SK-0032,Joy Ekpo,Customer Operations,Support agent,SK-0025,never,no,keep,Answers tickets; bank details masked,SK-0008,2026-12-03
+ROLE-OPS-AGENT,no,SK-0031,Rasheed Adamu,Customer Operations,Support agent,SK-0025,never,no,keep,Answers tickets; bank details masked,SK-0008,2026-12-03
+ROLE-OPS-LEAD,yes,SK-0025,Dayo Ogun,Customer Operations,Support team lead,SK-0008,never,no,keep,Support team lead for four agents; handles escalations,SK-0008,2026-12-03
+ROLE-OPS-LEAD,yes,SK-0008,Tobi Akande,Customer Operations,Head of Customer Operations,SK-0003,2026-12-02,yes,keep,Head of Customer Operations; handles escalations above the team leads,SK-0003,2026-12-03

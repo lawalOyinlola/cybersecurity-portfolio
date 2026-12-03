@@ -1,0 +1,11 @@
+role_id,privileged,employee_id,name,team,job_title,manager_id,last_sign_in,self_review,decision,reason,reviewer_id,review_date
+ROLE-ENG-DEV,no,SK-0014,Amaka Obi,Engineering,Engineer,SK-0005,never,no,keep,Writes code; no production access,SK-0005,2026-12-03
+ROLE-ENG-DEV,no,SK-0005,Emeka Onyeka,Engineering,Head of Engineering,SK-0002,never,yes,keep,Head of Engineering still reviews code; no production access,SK-0002,2026-12-03
+ROLE-ENG-DEV,no,SK-0013,Femi Adeyemi,Engineering,Senior engineer,SK-0005,never,no,keep,Writes code; no production access,SK-0005,2026-12-03
+ROLE-ENG-DEV,no,SK-0017,Ifeoma Nwosu,Engineering,Engineer,SK-0005,never,no,keep,Writes code; no production access,SK-0005,2026-12-03
+ROLE-ENG-DEV,no,SK-0019,Kelechi Umeh,Engineering,Senior engineer,SK-0005,never,no,keep,Writes code; no production access,SK-0005,2026-12-03
+ROLE-ENG-DEV,no,SK-0021,Musa Ibrahim,Engineering,Contract engineer,SK-0005,never,no,keep,Contractor until 2027-03-31; access ends with the contract,SK-0005,2026-12-03
+ROLE-ENG-DEV,no,SK-0018,Sadiq Bello,Engineering,Engineer,SK-0005,never,no,keep,Writes code; no production access,SK-0005,2026-12-03
+ROLE-ENG-DEV,no,SK-0015,Yusuf Danjuma,Engineering,Platform engineer,SK-0005,never,no,keep,Writes code; no production access,SK-0005,2026-12-03
+ROLE-ENG-MAINTAINER,yes,SK-0013,Femi Adeyemi,Engineering,Senior engineer,SK-0005,never,no,keep,Senior engineer and repository owner; merges to main only after another person's review,SK-0005,2026-12-03
+ROLE-ENG-MAINTAINER,yes,SK-0019,Kelechi Umeh,Engineering,Senior engineer,SK-0005,never,no,keep,Senior engineer and repository owner; merges to main only after another person's review,SK-0005,2026-12-03

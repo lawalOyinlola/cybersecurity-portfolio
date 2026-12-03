@@ -1,0 +1,4 @@
+role_id,privileged,employee_id,name,team,job_title,manager_id,last_sign_in,self_review,decision,reason,reviewer_id,review_date
+ROLE-SALES,no,SK-0039,Ike Agu,Sales and Partnerships,Account executive,SK-0011,never,no,keep,Reads partner settings only,SK-0011,2026-12-03
+ROLE-SALES,no,SK-0011,Kemi Fashola,Sales and Partnerships,Head of Sales and Partnerships,SK-0001,never,yes,keep,Reads partner settings only,SK-0001,2026-12-03
+ROLE-SALES,no,SK-0038,Mariam Yakubu,Sales and Partnerships,Partnerships manager,SK-0011,never,no,keep,Reads partner settings only,SK-0011,2026-12-03
