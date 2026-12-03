@@ -22,8 +22,8 @@ import csv
 import datetime as dt
 import sys
 
-from jml import (BASE_URL, ENV_FILE, HR_FILE, Keycloak, check_base_url, desired_state,
-                 load_hr, read_env)
+from jml import (BASE_URL, ENV_FILE, HR_FILE, Keycloak, catalogue_roles, check_base_url,
+                 csv_safe, desired_state, load_hr, read_env)
 
 CLIENT_ID = "sigkollect-reports"
 DORMANT_DAYS = 45  # CIS Controls v8.1, safeguard 5.3 (IG1)
@@ -110,9 +110,9 @@ def main():
         sys.exit("Set KC_REPORTS_CLIENT_SECRET in .env (Clients > sigkollect-reports > Credentials)")
     kc = Keycloak(BASE_URL, secret, client_id=CLIENT_ID)
 
-    # The report only needs to know who is employed; role names are not
-    # checked here, so every catalogue role is accepted as known.
-    hr, problems, rejected = load_hr(HR_FILE, known_roles=_AnyRole())
+    # The same validation as jml.py, so a row the script rejects is reported
+    # here as an invalid HR row too.
+    hr, problems, rejected = load_hr(HR_FILE, known_roles=catalogue_roles())
     rows, logins = build(kc, hr, args.today, rejected)
 
     print(f"Access report · as of {args.today} · dormant after {DORMANT_DAYS} days\n")
@@ -140,13 +140,8 @@ def main():
             w = csv.DictWriter(f, fieldnames=["finding", "username", "employee_id", "enabled",
                                               "last_sign_in", "idle_days", "manager_id", "detail"])
             w.writeheader()
-            w.writerows(rows)
+            w.writerows({k: csv_safe(v) for k, v in r.items()} for r in rows)
         print(f"  Written to {args.csv}")
-
-
-class _AnyRole(dict):
-    def __contains__(self, key):
-        return True
 
 
 if __name__ == "__main__":

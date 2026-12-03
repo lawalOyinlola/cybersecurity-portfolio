@@ -42,6 +42,25 @@ EMPLOYMENT_TYPES = {"employee", "contractor"}
 
 # --- Settings and secrets -----------------------------------------------------
 
+def catalogue_roles():
+    """Every role name in role-catalogue.md, plus ROLE-BASE. The one list all
+    three tools validate the HR file against, so they agree on a bad row."""
+    text = (ROOT / "role-catalogue.md").read_text(encoding="utf-8")
+    return {BASE_ROLE} | set(re.findall(r"ROLE-[A-Z-]+[A-Z]", text))
+
+
+def csv_safe(value):
+    """Make account and HR text inert in a spreadsheet.
+
+    A cell that starts with = + - @ (or a tab or carriage return) can run as a
+    formula when an owner opens the sheet in Excel or Sheets (CSV injection).
+    A leading apostrophe makes it plain text. Numbers are left alone.
+    """
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
+
+
 def read_env(path):
     """KEY=VALUE lines from .env. The secret stays in memory and is never printed."""
     env = {}
@@ -337,7 +356,7 @@ def main():
     kc = Keycloak(BASE_URL, secret)
 
     known = {}
-    for name in sorted({BASE_ROLE} | {r for r in re.findall(r"ROLE-[A-Z-]+[A-Z]", (ROOT / "role-catalogue.md").read_text())}):
+    for name in sorted(catalogue_roles()):
         try:
             role = kc.role(name)
             known[name] = {"id": role["id"], "name": role["name"]}

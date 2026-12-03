@@ -27,8 +27,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from jml import (BASE_URL, ENV_FILE, HR_FILE, ROOT, Keycloak, check_base_url, load_hr,
-                 read_env)
+from jml import (BASE_URL, ENV_FILE, HR_FILE, ROOT, Keycloak, catalogue_roles, check_base_url,
+                 csv_safe, load_hr, read_env)
 
 REVIEWS = ROOT / "reviews"
 SHEET_COLUMNS = ["role_id", "privileged", "employee_id", "name", "team", "job_title",
@@ -63,11 +63,6 @@ def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
-class _AnyRole(dict):
-    def __contains__(self, key):
-        return True
-
-
 def owner_ids(roles, hr):
     """Map each owner title to the employee_ids who hold that job today."""
     by_title = {}
@@ -81,7 +76,7 @@ def prepare(args):
     secret = read_env(ENV_FILE).get("KC_REPORTS_CLIENT_SECRET", "")
     kc = Keycloak(BASE_URL, secret, client_id="sigkollect-reports")
     roles = catalogue()
-    hr, problems, _ = load_hr(HR_FILE, known_roles=_AnyRole())
+    hr, problems, _ = load_hr(HR_FILE, known_roles=catalogue_roles())
     if problems:
         print(f"  WARNING  {len(problems)} HR row(s) failed validation; run tools/jml.py to see them.")
     owners = owner_ids(roles, hr)
@@ -112,7 +107,9 @@ def prepare(args):
                 continue
             role = roles[role_id]
             last = logins.get(u["id"])
-            sheets.setdefault(role["owner"], []).append({
+            # Names and HR text are made inert before they reach the sheet and
+            # the manifest, so both hold the same value.
+            sheets.setdefault(role["owner"], []).append({k: csv_safe(v) for k, v in {
                 "role_id": role_id,
                 "privileged": role["privileged"],
                 "employee_id": eid or "(none)",
@@ -120,12 +117,14 @@ def prepare(args):
                 "team": person.get("team", ""),
                 "job_title": person.get("job_title", ""),
                 "manager_id": person.get("manager_id", ""),
-                "last_sign_in": dt.date.fromtimestamp(last / 1000).isoformat() if last else "none on record",
+                # Keycloak's times are UTC; so is the date, whatever the laptop's zone.
+                "last_sign_in": (dt.datetime.fromtimestamp(last / 1000, dt.timezone.utc).date().isoformat()
+                                 if last else "none on record"),
                 # An owner cannot confirm their own access. Their line manager
                 # reviews that row instead.
                 "self_review": "yes" if eid in owners.get(role["owner"], set()) else "no",
                 "decision": "", "reason": "", "reviewer_id": "", "review_date": "",
-            })
+            }.items()})
 
     folder = REVIEWS / quarter(args.today)
     folder.mkdir(parents=True, exist_ok=True)
@@ -139,6 +138,18 @@ def prepare(args):
             w.writerow(MANIFEST_COLUMNS)
             w.writerows(entries)
         print(f"  WROTE    {manifest.relative_to(ROOT)}: {len(entries)} row(s) under review")
+    if args.force:
+        # A sheet for an owner with no rows this time would fail check as rows
+        # outside the manifest. Archive it rather than delete it: it may hold answers.
+        current = {f"{slug(owner)}.csv" for owner in sheets} | {MANIFEST}
+        stale = [p for p in folder.glob("*.csv") if p.name not in current]
+        if stale:
+            archive = folder / "archive"
+            archive.mkdir(exist_ok=True)
+            stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            for p in stale:
+                p.rename(archive / f"{p.stem}-{stamp}.csv")
+                print(f"  ARCHIVED {p.relative_to(ROOT)} (no rows for this owner now)")
     for owner, rows in sorted(sheets.items()):
         path = folder / f"{slug(owner)}.csv"
         if path.exists() and not args.force:
@@ -168,7 +179,7 @@ def check(args):
     with manifest.open(newline="", encoding="utf-8") as f:
         expected = Counter(tuple(r[c] for c in MANIFEST_COLUMNS) for r in csv.DictReader(f))
     seen = Counter()
-    hr, _, rejected = load_hr(HR_FILE, known_roles=_AnyRole())
+    hr, _, rejected = load_hr(HR_FILE, known_roles=catalogue_roles())
     roles = catalogue()
     owners = owner_ids(roles, hr)
 
