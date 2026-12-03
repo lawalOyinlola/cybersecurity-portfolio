@@ -1,0 +1,241 @@
+{
+  "realm": "sigkollect",
+  "displayName": "SigKollect (fictional, lab 3)",
+  "enabled": true,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "passwordPolicy": "length(12) and notUsername and notEmail",
+  "eventsEnabled": true,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "ROLE-BASE",
+        "description": "All staff: Everyone employed by SigKollect",
+        "attributes": {
+          "team": [
+            "All"
+          ],
+          "owner": [
+            "IT and Systems Lead"
+          ],
+          "privileged": [
+            "no"
+          ]
+        }
+      },
+      {
+        "name": "ROLE-OPS-AGENT",
+        "description": "Support agent: Answers merchant and customer tickets",
+        "attributes": {
+          "team": [
+            "Customer Operations"
+          ],
+          "owner": [
+            "Head of Customer Operations"
+          ],
+          "privileged": [
+            "no"
+          ]
+        }
+      },
+      {
+        "name": "ROLE-OPS-LEAD",
+        "description": "Support team lead: Supervises agents, handles escalations, requests bank detail changes",
+        "attributes": {
+          "team": [
+            "Customer Operations"
+          ],
+          "owner": [
+            "Head of Customer Operations"
+          ],
+          "privileged": [
+            "yes"
+          ]
+        }
+      },
+      {
+        "name": "ROLE-FIN-ANALYST",
+        "description": "Finance analyst: Reconciles payouts and prepares reports",
+        "attributes": {
+          "team": [
+            "Finance"
+          ],
+          "owner": [
+            "CFO"
+          ],
+          "privileged": [
+            "no"
+          ]
+        }
+      },
+      {
+        "name": "ROLE-FIN-PAYOUT-APPROVER",
+        "description": "Payout approver: Approves bank detail changes and payout exceptions",
+        "attributes": {
+          "team": [
+            "Finance"
+          ],
+          "owner": [
+            "CFO"
+          ],
+          "privileged": [
+            "yes"
+          ]
+        }
+      },
+      {
+        "name": "ROLE-ENG-DEV",
+        "description": "Engineer: Writes and reviews code, tests in non-production",
+        "attributes": {
+          "team": [
+            "Engineering"
+          ],
+          "owner": [
+            "Head of Engineering"
+          ],
+          "privileged": [
+            "no"
+          ]
+        }
+      },
+      {
+        "name": "ROLE-ENG-MAINTAINER",
+        "description": "Repository maintainer: Merges reviewed changes to main for the repositories they own",
+        "attributes": {
+          "team": [
+            "Engineering"
+          ],
+          "owner": [
+            "Head of Engineering"
+          ],
+          "privileged": [
+            "yes"
+          ]
+        }
+      },
+      {
+        "name": "ROLE-ENG-PLATFORM",
+        "description": "Platform engineer: Runs and repairs production infrastructure, on call",
+        "attributes": {
+          "team": [
+            "Engineering"
+          ],
+          "owner": [
+            "CTO"
+          ],
+          "privileged": [
+            "yes"
+          ]
+        }
+      },
+      {
+        "name": "ROLE-DATA-ANALYST",
+        "description": "Data analyst: Builds reports and dashboards",
+        "attributes": {
+          "team": [
+            "Data and Analytics"
+          ],
+          "owner": [
+            "Data and Analytics Lead"
+          ],
+          "privileged": [
+            "no"
+          ]
+        }
+      },
+      {
+        "name": "ROLE-IT-ADMIN",
+        "description": "IT administrator: Creates and removes accounts, runs Workspace, Slack and Keycloak",
+        "attributes": {
+          "team": [
+            "IT and Systems"
+          ],
+          "owner": [
+            "CTO"
+          ],
+          "privileged": [
+            "yes"
+          ]
+        }
+      },
+      {
+        "name": "ROLE-HR-ADMIN",
+        "description": "People administrator: Records joiners, movers and leavers",
+        "attributes": {
+          "team": [
+            "People"
+          ],
+          "owner": [
+            "Head of People"
+          ],
+          "privileged": [
+            "yes"
+          ]
+        }
+      },
+      {
+        "name": "ROLE-COMPLIANCE",
+        "description": "Compliance officer: Investigates complaints, checks AML, samples full-detail views",
+        "attributes": {
+          "team": [
+            "Compliance"
+          ],
+          "owner": [
+            "Head of Compliance"
+          ],
+          "privileged": [
+            "no"
+          ]
+        }
+      },
+      {
+        "name": "ROLE-PRODUCT",
+        "description": "Product manager: Plans features and checks them before release",
+        "attributes": {
+          "team": [
+            "Product"
+          ],
+          "owner": [
+            "Head of Product"
+          ],
+          "privileged": [
+            "no"
+          ]
+        }
+      },
+      {
+        "name": "ROLE-SALES",
+        "description": "Sales and partnerships: Onboards merchants and partners, answers questionnaires",
+        "attributes": {
+          "team": [
+            "Sales and Partnerships"
+          ],
+          "owner": [
+            "Head of Sales and Partnerships"
+          ],
+          "privileged": [
+            "no"
+          ]
+        }
+      },
+      {
+        "name": "ROLE-SECURITY",
+        "description": "Security analyst: Investigates incidents, reviews access, reads logs",
+        "attributes": {
+          "team": [
+            "Security (vacant until appointed)"
+          ],
+          "owner": [
+            "CEO"
+          ],
+          "privileged": [
+            "yes"
+          ]
+        }
+      }
+    ]
+  }
+}
