@@ -47,7 +47,7 @@ Documented using the **CAR (Context, Action, Result)** framework, grouped by the
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/evidence-map-dark.svg">
-  <img src="./assets/evidence-map-light.svg" alt="Portfolio evidence by security domain: AppSec and DevSecOps has five built or operated labs, Identity and Cloud have none yet, and the foundational range holds six investigated incident analyses, nine GRC and risk investigations, and three technical labs.">
+  <img src="./assets/evidence-map-light.svg" alt="Portfolio evidence by security domain: AppSec and DevSecOps has five built or operated labs, Identity and Access has one built lab, Cloud has none yet, and the foundational range holds six investigated incident analyses, nine GRC and risk investigations, and three technical labs.">
 </picture>
 
 ### 🚀 Application Security Engineering
