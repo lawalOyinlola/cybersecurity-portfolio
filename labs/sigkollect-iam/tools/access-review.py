@@ -7,6 +7,10 @@ SigKollect is fictional. Lab 3, milestone 1 (D-99). Two steps:
     (each owner fills in decision, reason, reviewer_id and review_date by hand)
     python3 tools/access-review.py check     # completeness check and evidence summary
 
+prepare also writes manifest.csv: every row it put on a sheet. Owners do not
+edit it. check compares the sheets with it, so a row deleted, added, copied or
+moved to another sheet makes the review incomplete.
+
 A "remove" does not touch Keycloak. The summary lists the HR file edits it
 needs; once HR makes them, the JML script removes the role. The HR file stays
 the only source of truth (D-99, option A).
@@ -20,6 +24,7 @@ import datetime as dt
 import importlib.util
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 from jml import (BASE_URL, ENV_FILE, HR_FILE, ROOT, Keycloak, check_base_url, load_hr,
@@ -33,6 +38,13 @@ SHEET_COLUMNS = ["role_id", "privileged", "employee_id", "name", "team", "job_ti
 OWNER_TITLES = {"CEO": "Chief Executive Officer", "CTO": "Chief Technology Officer",
                 "CFO": "Chief Financial Officer"}
 SKIPPED_ROLES = {"ROLE-BASE"}  # granted by employment itself; the JML run checks it
+MANIFEST = "manifest.csv"
+MANIFEST_COLUMNS = ["sheet", "role_id", "employee_id", "name"]
+
+
+def row_key(sheet, row):
+    """Who holds which role on which sheet: the identity of one review row."""
+    return (sheet, row["role_id"], row["employee_id"], row["name"])
 
 
 def catalogue():
@@ -69,7 +81,9 @@ def prepare(args):
     secret = read_env(ENV_FILE).get("KC_REPORTS_CLIENT_SECRET", "")
     kc = Keycloak(BASE_URL, secret, client_id="sigkollect-reports")
     roles = catalogue()
-    hr, _ = load_hr(HR_FILE, known_roles=_AnyRole())
+    hr, problems, _ = load_hr(HR_FILE, known_roles=_AnyRole())
+    if problems:
+        print(f"  WARNING  {len(problems)} HR row(s) failed validation; run tools/jml.py to see them.")
     owners = owner_ids(roles, hr)
 
     logins = {}
@@ -106,7 +120,7 @@ def prepare(args):
                 "team": person.get("team", ""),
                 "job_title": person.get("job_title", ""),
                 "manager_id": person.get("manager_id", ""),
-                "last_sign_in": dt.date.fromtimestamp(last / 1000).isoformat() if last else "never",
+                "last_sign_in": dt.date.fromtimestamp(last / 1000).isoformat() if last else "none on record",
                 # An owner cannot confirm their own access. Their line manager
                 # reviews that row instead.
                 "self_review": "yes" if eid in owners.get(role["owner"], set()) else "no",
@@ -115,6 +129,16 @@ def prepare(args):
 
     folder = REVIEWS / quarter(args.today)
     folder.mkdir(parents=True, exist_ok=True)
+    manifest = folder / MANIFEST
+    if manifest.exists() and not args.force:
+        print(f"  KEPT     {manifest.relative_to(ROOT)} (exists; --force rebuilds it)")
+    else:
+        entries = sorted(row_key(f"{slug(owner)}.csv", r) for owner, rows in sheets.items() for r in rows)
+        with manifest.open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(MANIFEST_COLUMNS)
+            w.writerows(entries)
+        print(f"  WROTE    {manifest.relative_to(ROOT)}: {len(entries)} row(s) under review")
     for owner, rows in sorted(sheets.items()):
         path = folder / f"{slug(owner)}.csv"
         if path.exists() and not args.force:
@@ -134,19 +158,26 @@ def prepare(args):
 
 def check(args):
     folder = REVIEWS / quarter(args.today)
-    sheets = sorted(folder.glob("*.csv"))
+    sheets = sorted(p for p in folder.glob("*.csv") if p.name != MANIFEST)
     if not sheets:
         sys.exit(f"No sheets in {folder.relative_to(ROOT)}. Run prepare first.")
-    hr, _ = load_hr(HR_FILE, known_roles=_AnyRole())
+    manifest = folder / MANIFEST
+    if not manifest.exists():
+        sys.exit(f"No {MANIFEST} in {folder.relative_to(ROOT)}. Run prepare first: without it, "
+                 "a deleted row cannot be told from a row that was never there.")
+    with manifest.open(newline="", encoding="utf-8") as f:
+        expected = Counter(tuple(r[c] for c in MANIFEST_COLUMNS) for r in csv.DictReader(f))
+    seen = Counter()
+    hr, _, rejected = load_hr(HR_FILE, known_roles=_AnyRole())
     roles = catalogue()
     owners = owner_ids(roles, hr)
-    owner_of = {r: v["owner"] for r, v in roles.items()}
 
     problems, removals, total, kept = [], [], 0, 0
     for path in sheets:
         with path.open(newline="", encoding="utf-8") as f:
             for n, row in enumerate(csv.DictReader(f), start=2):
                 total += 1
+                seen[row_key(path.name, row)] += 1
                 where = f"{path.name}:{n} {row['employee_id']} {row['role_id']}"
                 decision = row["decision"].strip().lower()
                 reviewer = row["reviewer_id"].strip()
@@ -155,28 +186,43 @@ def check(args):
                     continue
                 if not reviewer or reviewer not in hr:
                     problems.append(f"{where}: reviewer_id must be an employee_id in the HR file")
-                if row["employee_id"] == "(none)":
-                    pass  # an orphan has no HR row, so there is no self-review to check
-                elif reviewer == row["employee_id"]:
+                # The sheet is editable, so its privileged and self_review
+                # columns are for the reader only. The rules come from the
+                # catalogue and the HR file, which the owner cannot change.
+                role = roles.get(row["role_id"])
+                if role is None:
+                    problems.append(f"{where}: role_id is not in the catalogue")
+                    continue
+                subject = row["employee_id"]
+                owner_ids_now = owners.get(role["owner"], set())
+                if subject in hr and reviewer == subject:
                     problems.append(f"{where}: nobody may review their own access")
-                elif row["self_review"] == "yes":
-                    manager = hr.get(row["employee_id"], {}).get("manager_id")
+                elif subject in hr and subject in owner_ids_now:
+                    manager = hr[subject]["manager_id"]
                     if reviewer != manager:
                         problems.append(f"{where}: owner's own row; reviewer must be their manager {manager}")
-                elif reviewer and reviewer not in owners.get(owner_of.get(row["role_id"]), set()):
-                    problems.append(f"{where}: reviewer is not the role owner ({owner_of.get(row['role_id'])})")
+                elif reviewer and reviewer not in owner_ids_now:
+                    # Rows with no HR subject (orphans) still need the role owner.
+                    problems.append(f"{where}: reviewer is not the role owner ({role['owner']})")
                 try:
                     dt.date.fromisoformat(row["review_date"].strip())
                 except ValueError:
                     problems.append(f"{where}: review_date must be YYYY-MM-DD")
                 # A bare "keep" on a privileged role is the rubber stamp the
                 # review exists to prevent: the owner must say why.
-                if not row["reason"].strip() and (decision == "remove" or row["privileged"] == "yes"):
+                if not row["reason"].strip() and (decision == "remove" or role["privileged"] == "yes"):
                     problems.append(f"{where}: a reason is required for every remove and for keep on a privileged role")
                 if decision == "remove":
                     removals.append(row)
                 else:
                     kept += 1
+
+    # The sheets must hold exactly the rows prepare wrote: no row dropped, none
+    # added, none copied, none moved to another owner's sheet.
+    for key in sorted(expected - seen):
+        problems.append(f"{key[0]}: row missing for {key[2]} {key[1]} ({key[3]})")
+    for key in sorted(seen - expected):
+        problems.append(f"{key[0]}: row not in the manifest, or copied: {key[2]} {key[1]} ({key[3]})")
 
     out = folder / "summary.md"
     lines = [f"# Access review {quarter(args.today)}: summary", "",
@@ -184,14 +230,27 @@ def check(args):
              f"- Sheets: {len(sheets)}. Rows: {total}. Kept: {kept}. To remove: {len(removals)}.",
              f"- Problems: {len(problems)}. "
              + ("The review is **not complete**." if problems else "The review is complete."), ""]
-    outside = [r for r in removals if r["employee_id"] == "(none)"]
-    removals = [r for r in removals if r["employee_id"] != "(none)"]
+    # Only an account linked to a row in the HR file can be fixed through it.
+    # Any other account (no employee_id, or one HR does not list) is outside
+    # the JML script's reach and goes to a person.
+    hr_fix = [r for r in removals if r["employee_id"] in rejected]
+    outside = [r for r in removals if r["employee_id"] not in hr and r["employee_id"] not in rejected]
+    removals = [r for r in removals if r["employee_id"] in hr]
     if outside:
         # No HR row means the JML script will never touch this account. A
         # person disables it in the console, and the admin log records who.
         lines += ["## Accounts outside the HR file: disable by hand", "",
                   "| Account | Role | Reviewer | Reason |", "|---|---|---|---|"]
         lines += [f"| {r['name']} | {r['role_id']} | {r['reviewer_id']} | {r['reason']} |" for r in outside]
+        lines.append("")
+    if hr_fix:
+        # The person exists, but their HR row failed validation, so the JML
+        # script will not act on it until HR fixes the row.
+        lines += ["## HR rows to fix, then edit", "",
+                  "Fix the row so it passes validation, then remove the role from its `roles` cell.", "",
+                  "| Employee | Role | Reviewer | Reason |", "|---|---|---|---|"]
+        lines += [f"| {r['employee_id']} {r['name']} | {r['role_id']} | {r['reviewer_id']} | {r['reason']} |"
+                  for r in hr_fix]
         lines.append("")
     if removals:
         lines += ["## HR file edits needed", "",

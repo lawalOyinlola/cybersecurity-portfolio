@@ -11,8 +11,9 @@ sign-in events with the HR file.
 
 Sections:
   dormant   enabled, no sign-in for more than 45 days (CIS v8.1 safeguard 5.3);
-            an account that has never signed in counts from the day it was made
+            an account with no sign-in on record counts from the day it was made
   orphan    no employee_id, or one the HR file does not list
+  hr-row    the HR file lists the employee_id, but the row failed validation
   leaver    HR says the person has gone, but the account is still enabled
 Standard library only. Run from lab3-iam/.
 """
@@ -53,7 +54,7 @@ def last_logins(kc):
         first += 100
 
 
-def build(kc, hr, today):
+def build(kc, hr, today, rejected=frozenset()):
     rows = []
     logins = last_logins(kc)
     for u in kc.users():
@@ -68,12 +69,17 @@ def build(kc, hr, today):
             "username": u["username"],
             "employee_id": eid or "",
             "enabled": u["enabled"],
-            "last_sign_in": day(last).isoformat() if last else "never",
+            # No LOGIN event is not proof of "never": events can expire. Say
+            # what the record holds, not more.
+            "last_sign_in": day(last).isoformat() if last else "none on record",
             "idle_days": idle,
             "manager_id": person["manager_id"] if person else "",
         }
         if not eid:
             rows.append({**base, "finding": "orphan", "detail": "no employee_id: made outside the HR process"})
+            continue
+        if person is None and eid in rejected:
+            rows.append({**base, "finding": "hr-row", "detail": f"{eid}'s HR row is invalid: HR to fix"})
             continue
         if person is None:
             rows.append({**base, "finding": "orphan", "detail": f"{eid} is not in the HR file"})
@@ -83,9 +89,12 @@ def build(kc, hr, today):
             rows.append({**base, "finding": "leaver", "detail": f"still enabled: {why}"})
             continue
         if u["enabled"] and idle > DORMANT_DAYS:
-            what = "never signed in" if not last else f"last sign-in {day(last)}"
-            rows.append({**base, "finding": "dormant",
-                         "detail": f"{what}, {idle} days idle (limit {DORMANT_DAYS})"})
+            if last:
+                detail = f"last sign-in {day(last)}, {idle} days idle (limit {DORMANT_DAYS})"
+            else:
+                detail = (f"no sign-in on record; account made {since}, {idle} days ago "
+                          f"(limit {DORMANT_DAYS})")
+            rows.append({**base, "finding": "dormant", "detail": detail})
     return rows, logins
 
 
@@ -103,8 +112,8 @@ def main():
 
     # The report only needs to know who is employed; role names are not
     # checked here, so every catalogue role is accepted as known.
-    hr, problems = load_hr(HR_FILE, known_roles=_AnyRole())
-    rows, logins = build(kc, hr, args.today)
+    hr, problems, rejected = load_hr(HR_FILE, known_roles=_AnyRole())
+    rows, logins = build(kc, hr, args.today, rejected)
 
     print(f"Access report · as of {args.today} · dormant after {DORMANT_DAYS} days\n")
     realm, _ = kc.call("GET", "")
@@ -116,14 +125,15 @@ def main():
     print()
     for p in problems:
         print(f"  HR ROW SKIPPED  {p}")
-    order = {"leaver": 0, "orphan": 1, "dormant": 2}
+    order = {"leaver": 0, "hr-row": 1, "orphan": 2, "dormant": 3}
     for r in sorted(rows, key=lambda r: (order[r["finding"]], r["username"])):
         state = "enabled" if r["enabled"] else "disabled"
         print(f"  {r['finding'].upper():<8} {r['username']:<38} {r['employee_id'] or '-':<8} "
               f"{state:<9} {r['detail']}")
     counts = {k: sum(r["finding"] == k for r in rows) for k in order}
-    print(f"\n  {counts['leaver']} leaver(s) still enabled, {counts['orphan']} orphan(s), "
-          f"{counts['dormant']} dormant. Each needs a person's decision; nothing was changed.")
+    print(f"\n  {counts['leaver']} leaver(s) still enabled, {counts['hr-row']} invalid HR row(s), "
+          f"{counts['orphan']} orphan(s), {counts['dormant']} dormant. "
+          "Each needs a person's decision; nothing was changed.")
 
     if args.csv:
         with open(args.csv, "w", newline="", encoding="utf-8") as f:

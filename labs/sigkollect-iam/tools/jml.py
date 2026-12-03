@@ -37,6 +37,7 @@ EMPLOYEE_ID = re.compile(r"^SK-[0-9]{4}$")
 ROLE_NAME = re.compile(r"^ROLE-[A-Z]+(-[A-Z]+)*$")
 EMAIL = re.compile(r"^[a-z0-9.]+@sigkollect\.example$")
 STATUSES = {"active", "suspended", "left"}
+EMPLOYMENT_TYPES = {"employee", "contractor"}
 
 
 # --- Settings and secrets -----------------------------------------------------
@@ -154,9 +155,12 @@ def load_hr(path, known_roles):
     """Validate every row before acting on any of it.
 
     A bad row is reported and skipped, never guessed at: a typo in a roles
-    cell must not grant the wrong access.
+    cell must not grant the wrong access. Returns the valid rows, the problems,
+    and the employee_ids whose row was rejected, so the tools can say "fix the
+    HR row" instead of mistaking that person's account for an orphan. An
+    employee_id that appears twice is ambiguous, so none of its rows is used.
     """
-    rows, problems, seen = {}, [], set()
+    rows, problems, seen, rejected = {}, [], set(), set()
     with path.open(newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         if reader.fieldnames != COLUMNS:
@@ -181,15 +185,23 @@ def load_hr(path, known_roles):
                 bad.append(f"{BASE_ROLE} is given to everyone and must not be listed")
             start = parse_date(row["start_date"], "start_date", bad, eid)
             end = parse_date(row["end_date"], "end_date", bad, eid)
-            if row["employment_type"] == "contractor" and not end:
+            if row["employment_type"] not in EMPLOYMENT_TYPES:
+                # Checked before the end_date rule: a typo such as "Contractor"
+                # would otherwise skip the rule that a contractor must have an end.
+                bad.append(f"employment_type {row['employment_type']!r} is not employee or contractor")
+            elif row["employment_type"] == "contractor" and not end:
                 bad.append("contractor without an end_date")
             if start is None and not any("start_date" in b for b in bad):
                 bad.append("start_date is empty")
             if bad:
                 problems += [f"{eid or '(no id)'}: {b}" for b in bad]
+                if EMPLOYEE_ID.match(eid):
+                    rejected.add(eid)
                 continue
             rows[eid] = {**row, "roles": set(roles), "start": start, "end": end}
-    return rows, problems
+    for eid in rejected:
+        rows.pop(eid, None)  # a duplicate: the first copy was accepted before the second was seen
+    return rows, problems, rejected
 
 
 def desired_state(row, today):
@@ -213,8 +225,12 @@ def desired_state(row, today):
 
 # --- Planning -----------------------------------------------------------------
 
-def plan(hr, users, kc, today):
-    """Compare HR with Keycloak and list the changes, without making any."""
+def plan(hr, users, kc, today, rejected=frozenset()):
+    """Compare HR with Keycloak and list the changes, without making any.
+
+    An account whose HR row was rejected is left alone and reported, not
+    treated as an orphan: the person exists, their row needs fixing.
+    """
     actions, report = [], []
     by_eid, by_name = {}, {}
     for u in users:
@@ -250,8 +266,6 @@ def plan(hr, users, kc, today):
                 actions.append(("disable", eid, user, None, why))
             continue
 
-        if not user["enabled"]:
-            actions.append(("enable", eid, user, None, "back from suspension or rehired"))
         have = {r["name"] for r in kc.user_roles(user["id"]) if ROLE_NAME.match(r["name"])}
         add, remove = sorted(want_roles - have), sorted(have - want_roles)
         if add:
@@ -260,6 +274,10 @@ def plan(hr, users, kc, today):
             # Removing is the point of a mover check: without it, people keep
             # every role they ever held (privilege creep, lab 2 R-10).
             actions.append(("remove roles", eid, user, remove, "no longer in the HR file"))
+        if not user["enabled"]:
+            # Enable last. If a role change fails, the run stops with the
+            # account still disabled, not enabled with its old roles.
+            actions.append(("enable", eid, user, None, "back from suspension or rehired"))
 
     for u in users:
         if u["username"].startswith("service-account-"):
@@ -267,6 +285,8 @@ def plan(hr, users, kc, today):
         eid = (u.get("attributes") or {}).get("employee_id", [None])[0]
         if not eid:
             report.append(("Orphan", u["username"], "no employee_id: created outside the HR process"))
+        elif eid in rejected:
+            report.append(("HR row", u["username"], f"{eid}'s HR row is invalid: nothing changed until HR fixes it"))
         elif eid not in hr:
             report.append(("Orphan", u["username"], f"{eid} is not in the HR file"))
     return actions, report
@@ -294,7 +314,11 @@ def apply(actions, kc, role_ids):
         elif kind == "add roles":
             kc.call("POST", f"/users/{target['id']}/role-mappings/realm", [role_ids[r] for r in roles])
         elif kind == "remove roles":
-            kc.call("DELETE", f"/users/{target['id']}/role-mappings/realm", [role_ids[r] for r in roles])
+            # Take the role from what the user holds, not from the catalogue: a
+            # role retired from the catalogue must still be removable.
+            held = {r["name"]: {"id": r["id"], "name": r["name"]} for r in kc.user_roles(target["id"])}
+            kc.call("DELETE", f"/users/{target['id']}/role-mappings/realm",
+                    [held[r] for r in roles if r in held])
 
 
 # --- Main ---------------------------------------------------------------------
@@ -322,8 +346,8 @@ def main():
     if BASE_ROLE not in known:
         sys.exit("Cannot read realm roles. The service account needs realm-management view-realm")
 
-    hr, problems = load_hr(HR_FILE, known)
-    actions, report = plan(hr, kc.users(), kc, args.today)
+    hr, problems, rejected = load_hr(HR_FILE, known)
+    actions, report = plan(hr, kc.users(), kc, args.today, rejected)
 
     mode = "APPLY" if args.apply else "DRY RUN (nothing changed; add --apply)"
     print(f"JML {mode} · as of {args.today} · {len(hr)} valid HR rows\n")
