@@ -87,8 +87,10 @@ decisions were mine, with the assistant helping fill in the sheets.
    master realm 403.
 6. **Joiners, movers and leavers.** `jml.py`, a dry run unless `--apply`. Five rules in order decide
    each account's state; the safer reading wins when columns disagree. Movers lose roles as well as
-   gain them. Leavers are disabled, never deleted. Orphans and username clashes are reported, not
-   fixed.
+   gain them. Leavers are disabled, never deleted. A disabled account keeps its roles, a leaver's
+   as the record of what they held and a suspended person's for the return; when an account is
+   enabled again, its roles are corrected first and it is enabled last. Orphans and username clashes
+   are reported, not fixed.
 7. **Dormant and orphaned accounts.** `access-report.py`, read-only: no sign-in for more than 45
    days (CIS v8.1 safeguard 5.3), no `employee_id` or one HR does not list, and leavers still
    enabled. Last sign-in comes from `LOGIN` events, because Keycloak keeps no last-login field, and
@@ -97,8 +99,9 @@ decisions were mine, with the assistant helping fill in the sheets.
    on blank decisions, missing reasons for a remove or a privileged keep, and self-reviews (an
    owner's own row goes to their manager). It takes the privileged flag and the owner from the
    catalogue, not from the editable sheet, and compares the sheets with `manifest.csv`, the list of
-   rows `prepare` wrote, so a deleted, copied or moved row fails the review. Removals go through the
-   HR file and the next JML run. A code review led to the manifest check after the 2026-Q4 review,
+   rows `prepare` wrote, so a deleted, copied or moved row fails the review. A removal for someone in
+   the HR file goes through that file and the next JML run; an account with no HR row is disabled by
+   hand in the console, because the script never acts on it. A code review led to the manifest check after the 2026-Q4 review,
    so that quarter's manifest was built afterwards from the committed sheets.
 
 ![How jml.py reads one HR row: five rules in order, first match wins. Status left, end date passed, suspended, start date in the future, and otherwise active. The example is SK-0042, whose end date has passed while status still says active: a leaver, no account made, and the row flagged for HR.](./images/jml-rules.svg)
@@ -151,7 +154,8 @@ no last sign-in on the user, so an event store that expires in 30 days makes a p
 ## 🧠 What this demonstrates
 
 Identity lifecycle as a control with a source of truth: the HR file decides, Keycloak follows, and a
-realm role or an enabled state changed anywhere else is put back on the next run. It shows least privilege applied to the
+catalogue role (a `ROLE-*` realm role) or an enabled state changed anywhere else is put back on the
+next run. It shows least privilege applied to the
 automation itself (two service accounts, each tested for what it cannot do), the difference between
 disabling and deleting for the audit trail, why a mover check must remove as well as add, and an
 access review that produces removals rather than signatures. It feeds milestone 2: the conflict
@@ -166,9 +170,9 @@ MFA.
   the default roles including `offline_access`, and nobody has MFA. Milestone 2 covers these.
 - Events never expire, which keeps the dormant check honest and lets storage grow without limit.
 - Whether a disabled user's existing sessions and tokens end at once was not tested.
-- The JML script compares realm roles and the enabled state only. It does not inspect client roles,
-  group membership or profile fields, so a client role granted by hand, or a name or email change in
-  the HR file, is not picked up.
+- The JML script compares `ROLE-*` realm roles and the enabled state only. A realm role outside that
+  pattern (one made by hand as `finance-admin`, say), a client role, a group membership or a name or
+  email change in the HR file is not picked up, and stays after a run.
 - No SigKollect application reads the roles, so the catalogue's access levels are a design, not an
   enforced control. The HR file is a CSV, not an HR system, and nothing runs the script on a
   schedule.
