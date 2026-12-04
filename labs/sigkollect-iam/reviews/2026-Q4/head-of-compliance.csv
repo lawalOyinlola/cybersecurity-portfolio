@@ -1,0 +1,4 @@
+role_id,privileged,employee_id,name,team,job_title,manager_id,last_sign_in,self_review,decision,reason,reviewer_id,review_date
+ROLE-COMPLIANCE,no,SK-0024,Chiamaka Eze,Compliance,Compliance officer,SK-0009,never,no,keep,Moved to Compliance on 2026-12-02; OPS-LEAD already removed,SK-0009,2026-12-03
+ROLE-COMPLIANCE,no,SK-0009,Halima Garba,Compliance,Head of Compliance,SK-0003,never,yes,keep,Compliance work; read only,SK-0003,2026-12-03
+ROLE-COMPLIANCE,no,SK-0036,Nneka Ibe,Compliance,Compliance officer,SK-0009,never,no,keep,Compliance work; read only,SK-0009,2026-12-03

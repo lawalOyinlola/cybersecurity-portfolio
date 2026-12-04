@@ -1,0 +1,80 @@
+# SigKollect lab 3: Keycloak and its PostgreSQL database, on this laptop only.
+# SigKollect is fictional. Start: docker compose up -d   Stop: docker compose down
+#
+# Secrets come from .env (gitignored). Copy .env.example to .env and fill it.
+# Images are pinned by digest, so a re-tagged image cannot change under the lab.
+
+services:
+  postgres:
+    # PostgreSQL 18 is the version Keycloak 26.8 is tested with (keycloak.org/server/db).
+    image: postgres:18.6-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    # No "ports": the database is reachable only from Keycloak, on the
+    # internal network below, never from the laptop or the LAN.
+    networks: [db]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d keycloak"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+    # "start" is production mode, not "start-dev" (insecure defaults, D-90).
+    # Plain HTTP is allowed only because the port below is bound to 127.0.0.1;
+    # the README says what this lab does not cover.
+    # --import-realm reads realm/sigkollect-realm.json on first start and skips
+    # it once the realm exists.
+    command:
+      - start
+      - --import-realm
+      - --http-enabled=true
+      - --hostname=http://localhost:8080
+      - --health-enabled=true
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER:?set in .env}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      # Temporary admin in the master realm, used once to create a permanent
+      # one. Keycloak warns until it is replaced (milestone 2).
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?set in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?set in .env}
+    volumes:
+      - ./realm:/opt/keycloak/data/import:ro
+    ports:
+      # Loopback only: the console and the API are not reachable from the LAN.
+      # The management port (9000, health) is not published at all.
+      - "127.0.0.1:8080:8080"
+    networks: [db, front]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # The image has no curl, so the check speaks HTTP through bash's /dev/tcp.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+networks:
+  # internal: no route out of this network, and nothing on it is published.
+  db:
+    internal: true
+  front: {}
+
+volumes:
+  pgdata:

@@ -1,0 +1,5 @@
+role_id,privileged,employee_id,name,team,job_title,manager_id,last_sign_in,self_review,decision,reason,reviewer_id,review_date
+ROLE-FIN-ANALYST,no,SK-0033,Kunle Oyelaran,Finance,Finance analyst,SK-0004,never,no,keep,Reconciles payouts; read only,SK-0004,2026-12-03
+ROLE-FIN-PAYOUT-APPROVER,yes,SK-0034,Aisha Mohammed,Finance,Finance manager,SK-0004,never,no,keep,Finance manager; one of two approvers so one can cover for the other (TR-02),SK-0004,2026-12-03
+ROLE-FIN-PAYOUT-APPROVER,yes,SK-0025,Dayo Ogun,Customer Operations,Support team lead,SK-0008,never,no,remove,Support team lead in Customer Operations who also holds OPS-LEAD: could request and approve the same bank detail change (R-13). Nothing in the HR record explains a Finance role,SK-0004,2026-12-03
+ROLE-FIN-PAYOUT-APPROVER,yes,SK-0035,Efe Okoro,Finance,Finance manager,SK-0004,never,no,keep,Finance manager; second approver for cover (TR-02),SK-0004,2026-12-03

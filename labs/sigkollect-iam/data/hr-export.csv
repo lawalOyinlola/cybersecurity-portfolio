@@ -1,0 +1,44 @@
+employee_id,given_name,family_name,work_email,team,job_title,roles,manager_id,employment_type,start_date,end_date,status,last_updated
+SK-0001,Adaeze,Okafor,adaeze.okafor@sigkollect.example,Executive,Chief Executive Officer,,,employee,2023-02-01,,active,2023-02-01
+SK-0002,Tunde,Bakare,tunde.bakare@sigkollect.example,Executive,Chief Technology Officer,,SK-0001,employee,2023-02-01,,active,2023-02-01
+SK-0003,Ruth,Adebayo,ruth.adebayo@sigkollect.example,Executive,Chief Operating Officer,,SK-0001,employee,2023-09-04,,active,2023-09-04
+SK-0004,Ibrahim,Sule,ibrahim.sule@sigkollect.example,Finance,Chief Financial Officer,,SK-0001,employee,2024-01-08,,active,2024-01-08
+SK-0005,Emeka,Onyeka,emeka.onyeka@sigkollect.example,Engineering,Head of Engineering,ROLE-ENG-DEV,SK-0002,employee,2023-03-06,,active,2025-04-01
+SK-0006,Uche,Nnaji,uche.nnaji@sigkollect.example,IT and Systems,IT and Systems Lead,ROLE-IT-ADMIN,SK-0002,employee,2023-05-02,,active,2023-05-02
+SK-0007,Ngozi,Eze,ngozi.eze@sigkollect.example,Data and Analytics,Data and Analytics Lead,ROLE-DATA-ANALYST,SK-0002,employee,2024-06-03,,active,2024-06-03
+SK-0008,Tobi,Akande,tobi.akande@sigkollect.example,Customer Operations,Head of Customer Operations,ROLE-OPS-LEAD,SK-0003,employee,2023-10-02,,active,2023-10-02
+SK-0009,Halima,Garba,halima.garba@sigkollect.example,Compliance,Head of Compliance,ROLE-COMPLIANCE,SK-0003,employee,2024-02-05,,active,2024-02-05
+SK-0010,Zainab,Abubakar,zainab.abubakar@sigkollect.example,Product,Head of Product,ROLE-PRODUCT,SK-0001,employee,2023-07-03,,active,2023-07-03
+SK-0011,Kemi,Fashola,kemi.fashola@sigkollect.example,Sales and Partnerships,Head of Sales and Partnerships,ROLE-SALES,SK-0001,employee,2024-03-04,,active,2024-03-04
+SK-0012,Bisi,Ogunleye,bisi.ogunleye@sigkollect.example,People,Head of People,ROLE-HR-ADMIN,SK-0001,employee,2023-04-03,,active,2023-04-03
+SK-0013,Femi,Adeyemi,femi.adeyemi@sigkollect.example,Engineering,Senior engineer,ROLE-ENG-DEV;ROLE-ENG-MAINTAINER,SK-0005,employee,2023-06-05,,active,2025-01-06
+SK-0014,Amaka,Obi,amaka.obi@sigkollect.example,Engineering,Engineer,ROLE-ENG-DEV,SK-0005,employee,2024-09-02,,active,2024-09-02
+SK-0015,Yusuf,Danjuma,yusuf.danjuma@sigkollect.example,Engineering,Platform engineer,ROLE-ENG-DEV;ROLE-ENG-PLATFORM,SK-0005,employee,2023-08-07,,active,2024-02-01
+SK-0016,Tolu,Bamidele,tolu.bamidele@sigkollect.example,Engineering,Platform engineer,ROLE-ENG-PLATFORM,SK-0005,employee,2025-02-03,,active,2025-02-03
+SK-0017,Ifeoma,Nwosu,ifeoma.nwosu@sigkollect.example,Engineering,Engineer,ROLE-ENG-DEV,SK-0005,employee,2025-05-05,,active,2025-05-05
+SK-0018,Sadiq,Bello,sadiq.bello@sigkollect.example,Engineering,Engineer,ROLE-ENG-DEV,SK-0005,employee,2025-11-03,,active,2025-11-03
+SK-0019,Kelechi,Umeh,kelechi.umeh@sigkollect.example,Engineering,Senior engineer,ROLE-ENG-DEV;ROLE-ENG-MAINTAINER,SK-0005,employee,2024-01-15,,active,2025-07-01
+SK-0020,Bola,Ajayi,bola.ajayi@sigkollect.example,Engineering,Engineer,ROLE-ENG-DEV,SK-0005,employee,2026-12-07,,active,2026-11-24
+SK-0021,Musa,Ibrahim,musa.ibrahim@sigkollect.example,Engineering,Contract engineer,ROLE-ENG-DEV,SK-0005,contractor,2026-10-05,2027-03-31,active,2026-09-28
+SK-0022,Grace,Etim,grace.etim@sigkollect.example,IT and Systems,IT administrator,ROLE-IT-ADMIN,SK-0006,employee,2024-04-08,,active,2024-04-08
+SK-0023,Obinna,Chukwu,obinna.chukwu@sigkollect.example,Data and Analytics,Data analyst,ROLE-DATA-ANALYST,SK-0007,employee,2025-03-03,,active,2025-03-03
+SK-0024,Chiamaka,Eze,chiamaka.eze@sigkollect.example,Compliance,Compliance officer,ROLE-COMPLIANCE,SK-0009,employee,2024-02-12,,active,2026-12-02
+SK-0025,Dayo,Ogun,dayo.ogun@sigkollect.example,Customer Operations,Support team lead,ROLE-OPS-LEAD,SK-0008,employee,2023-11-06,,active,2026-12-03
+SK-0026,Hauwa,Lawan,hauwa.lawan@sigkollect.example,Customer Operations,Support agent,ROLE-OPS-AGENT,SK-0024,employee,2025-01-13,,active,2025-01-13
+SK-0027,Segun,Ojo,segun.ojo@sigkollect.example,Customer Operations,Support agent,ROLE-OPS-AGENT,SK-0024,employee,2025-04-07,2026-12-01,left,2026-12-02
+SK-0028,Blessing,Akpan,blessing.akpan@sigkollect.example,Customer Operations,Support agent,ROLE-OPS-AGENT,SK-0024,employee,2025-08-04,,active,2025-08-04
+SK-0029,Chinedu,Okeke,chinedu.okeke@sigkollect.example,Customer Operations,Support agent,ROLE-OPS-AGENT,SK-0025,employee,2024-10-07,,active,2024-10-07
+SK-0030,Funmi,Alabi,funmi.alabi@sigkollect.example,Customer Operations,Support agent,ROLE-OPS-AGENT,SK-0025,employee,2024-05-06,,suspended,2026-11-16
+SK-0031,Rasheed,Adamu,rasheed.adamu@sigkollect.example,Customer Operations,Support agent,ROLE-OPS-AGENT,SK-0025,employee,2026-06-01,,active,2026-06-01
+SK-0032,Joy,Ekpo,joy.ekpo@sigkollect.example,Customer Operations,Support agent,ROLE-OPS-AGENT,SK-0025,employee,2026-12-01,,active,2026-11-20
+SK-0033,Kunle,Oyelaran,kunle.oyelaran@sigkollect.example,Finance,Finance analyst,ROLE-FIN-ANALYST,SK-0004,employee,2024-07-01,,active,2024-07-01
+SK-0034,Aisha,Mohammed,aisha.mohammed@sigkollect.example,Finance,Finance manager,ROLE-FIN-PAYOUT-APPROVER,SK-0004,employee,2023-12-04,,active,2023-12-04
+SK-0035,Efe,Okoro,efe.okoro@sigkollect.example,Finance,Finance manager,ROLE-FIN-PAYOUT-APPROVER,SK-0004,employee,2025-09-01,,active,2025-09-01
+SK-0036,Nneka,Ibe,nneka.ibe@sigkollect.example,Compliance,Compliance officer,ROLE-COMPLIANCE,SK-0009,employee,2025-02-10,,active,2025-02-10
+SK-0037,Seun,Fadipe,seun.fadipe@sigkollect.example,Product,Product manager,ROLE-PRODUCT,SK-0010,employee,2024-08-05,,active,2024-08-05
+SK-0038,Mariam,Yakubu,mariam.yakubu@sigkollect.example,Sales and Partnerships,Partnerships manager,ROLE-SALES,SK-0011,employee,2024-11-04,,active,2024-11-04
+SK-0039,Ike,Agu,ike.agu@sigkollect.example,Sales and Partnerships,Account executive,ROLE-SALES,SK-0011,employee,2025-06-02,,active,2025-06-02
+SK-0040,Ronke,Shittu,ronke.shittu@sigkollect.example,People,People administrator,ROLE-HR-ADMIN,SK-0012,employee,2024-03-11,,active,2024-03-11
+SK-0041,Bayo,Adewale,bayo.adewale@sigkollect.example,Customer Operations,Support agent,ROLE-OPS-AGENT,SK-0024,employee,2024-01-08,2026-09-30,left,2026-09-30
+SK-0042,Ese,Ighalo,ese.ighalo@sigkollect.example,Engineering,Engineer,ROLE-ENG-DEV,SK-0005,employee,2024-05-13,2026-11-28,active,2026-10-30
+SK-0043,Tope,Akinola,tope.akinola@sigkollect.example,Sales and Partnerships,Account executive,ROLE-SALES,SK-0011,employee,2023-09-11,2026-06-15,left,2026-06-15

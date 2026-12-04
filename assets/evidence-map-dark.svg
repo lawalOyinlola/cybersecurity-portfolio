@@ -1,7 +1,7 @@
-<svg viewBox="0 0 960 470" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Portfolio evidence by security domain. Current direction: AppSec and DevSecOps, five built or operated; Identity and Access, no dedicated lab yet; Cloud and AI, no lab yet. Foundational range: Detection and incident response, six investigated from evidence; GRC and risk, three built and six assessed against a framework; Technical foundations, three built.">
+<svg viewBox="0 0 960 470" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Portfolio evidence by security domain. Current direction: AppSec and DevSecOps, five built or operated; Identity and Access, one built; Cloud and AI, no lab yet. Foundational range: Detection and incident response, six investigated from evidence; GRC and risk, three built and six assessed against a framework; Technical foundations, three built.">
   <rect width="960" height="470" fill="#151a2b"/>
   <text x="40" y="44" font-size="22" font-weight="700" fill="#dbe5f1">Portfolio evidence by security domain</text>
-  <text x="40" y="68" font-size="13.5" fill="#9aa1b8">23 investigations across 20 labs, counted once each by primary domain and classed by the evidence produced.</text>
+  <text x="40" y="68" font-size="13.5" fill="#9aa1b8">24 investigations across 21 labs, counted once each by primary domain and classed by the evidence produced.</text>
   <line x1="40" y1="84" x2="920" y2="84" stroke="#f2c230" stroke-width="2"/>
 
   <!-- legend -->
@@ -20,13 +20,15 @@
   <rect x="300" y="166" width="340" height="22" rx="3" fill="#7f9bbd"/>
   <text x="470" y="182" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">5 built</text>
 
-  <!-- Identity: none -->
+  <!-- Identity: 1 built -->
   <text x="40" y="214" font-size="13.5" font-weight="700" fill="#dbe5f1">Identity &amp; Access (IAM)</text>
-  <text x="300" y="214" font-size="12" fill="#8b95a3">No dedicated lab yet. SC-300 is next; identity threads run through the AppSec labs.</text>
+  <rect x="300" y="200" width="68" height="22" rx="3" fill="#7f9bbd"/>
+  <text x="334" y="216" font-size="11.5" font-weight="700" fill="#ffffff" text-anchor="middle">1 built</text>
+  <text x="380" y="215" font-size="12" fill="#8b95a3">Joiners, movers and leavers in Keycloak (SigKollect lab 3, milestone 1)</text>
 
   <!-- Cloud: none -->
-  <text x="40" y="240" font-size="13.5" font-weight="700" fill="#dbe5f1">Cloud &amp; AI Security</text>
-  <text x="300" y="240" font-size="12" fill="#8b95a3">No lab yet. SC-500 is the stated destination.</text>
+  <text x="40" y="246" font-size="13.5" font-weight="700" fill="#dbe5f1">Cloud &amp; AI Security</text>
+  <text x="300" y="246" font-size="12" fill="#8b95a3">No lab yet. SC-500 is the stated destination.</text>
 
   <!-- ================= FOUNDATIONAL RANGE ================= -->
   <text x="40" y="282" font-size="11" font-weight="700" fill="#e3bd5c" letter-spacing="1.2">FOUNDATIONAL RANGE</text>

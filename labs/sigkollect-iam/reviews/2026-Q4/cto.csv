@@ -1,0 +1,6 @@
+role_id,privileged,employee_id,name,team,job_title,manager_id,last_sign_in,self_review,decision,reason,reviewer_id,review_date
+ROLE-ENG-PLATFORM,yes,(none),Oyinlola Lawal,,,,never,no,remove,No HR record: account made by hand after a chat request. Production admin needs a named employee and the CTO's approval,SK-0002,2026-12-03
+ROLE-ENG-PLATFORM,yes,SK-0016,Tolu Bamidele,Engineering,Platform engineer,SK-0005,never,no,keep,"Platform engineer; runs production. One of two holders, within the limit of 4",SK-0002,2026-12-03
+ROLE-ENG-PLATFORM,yes,SK-0015,Yusuf Danjuma,Engineering,Platform engineer,SK-0005,never,no,keep,"Platform engineer; runs production. One of two holders, within the limit of 4",SK-0002,2026-12-03
+ROLE-IT-ADMIN,yes,SK-0022,Grace Etim,IT and Systems,IT administrator,SK-0006,never,no,keep,IT administrator; creates and removes accounts. Holds no SECURITY role,SK-0002,2026-12-03
+ROLE-IT-ADMIN,yes,SK-0006,Uche Nnaji,IT and Systems,IT and Systems Lead,SK-0002,never,no,keep,IT and Systems Lead; second IT admin for cover. Holds no SECURITY role,SK-0002,2026-12-03
