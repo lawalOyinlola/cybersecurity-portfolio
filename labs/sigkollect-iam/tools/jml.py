@@ -469,13 +469,17 @@ def apply(actions, kc, role_ids):
     ordered = [a for a in actions if a[0] == "disable"] + [a for a in actions if a[0] != "disable"]
     failed, broken = 0, set()
     for kind, eid, target, roles, _ in ordered:
-        if eid in broken:
+        if eid in broken and kind != "disable":
+            # A disable always runs: a failed daily disable must not stop the
+            # same person's admin account being disabled (D-124).
             failed += 1
             print(f"  SKIPPED   {kind} {eid}: an earlier step for this person failed")
             continue
         try:
             _apply_one(kind, eid, target, roles, kc, role_ids)
-        except RuntimeError as err:
+        except (RuntimeError, OSError) as err:
+            # OSError covers timeouts and lost connections: the outcome of that
+            # step is unknown, so the person's later steps wait (D-124).
             failed += 1
             broken.add(eid)
             print(f"  FAILED    {kind} {eid}: {err}")
@@ -590,11 +594,16 @@ def main():
         print(f"  {kind.upper():<9} {who}: {why}")
 
     writes_attributes = any(kind in ("create", "set attributes") for kind, *_ in actions)
+    withheld = 0
     if args.apply and actions and writes_attributes:
         # Keycloak silently drops an attribute its user profile does not
         # declare. Hold back only the actions that write it (D-120): a leaver
         # must still be disabled while the declaration is missing.
-        declared = {a["name"] for a in kc.call("GET", "/users/profile")[0]["attributes"]}
+        try:
+            declared = {a["name"] for a in kc.call("GET", "/users/profile")[0]["attributes"]}
+        except (RuntimeError, OSError) as err:
+            print(f"\n  Could not read the user profile ({err}): treating it as undeclared.")
+            declared = set()
         missing = [a for a in SYNCED_ATTRIBUTES if a not in declared]
         if missing:
             # A grant or enable for someone whose attribute cannot be written
@@ -603,6 +612,7 @@ def main():
             waiting = {a[1] for a in actions if a[0] == "set attributes"}
             hold = lambda a: a[0] in ("create", "set attributes") or (a[0] in ("add roles", "enable") and a[1] in waiting)
             held = [a for a in actions if hold(a)]
+            withheld = len(held)
             actions = [a for a in actions if not hold(a)]
             print(f"\n  HELD BACK {len(held)} create, attribute and dependent action(s): declare {', '.join(missing)} "
                   "in Realm settings > User profile (admin view and edit only), then run again.")
@@ -612,6 +622,8 @@ def main():
               "made by service-account-sigkollect-jml.")
         if failed:
             sys.exit(f"{failed} change(s) failed; fix the cause and run again")
+    if withheld:
+        sys.exit(f"{withheld} change(s) held back; declare the attribute and run again")
 
 
 if __name__ == "__main__":
