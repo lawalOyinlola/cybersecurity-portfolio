@@ -43,7 +43,7 @@ the same controls in Microsoft Entra ID.
   [role catalogue](./role-catalogue.md), the [HR file](./data/hr-export.csv) and the
   [2026-Q4 review](./reviews/2026-Q4/summary.md); for milestone 2 the
   [SoD matrix](./sod-matrix.csv), the [approvals](./elevations.csv), the
-  [realm export](./realm/sigkollect-realm-export-2026-12-08.json) and the [playbook](./playbook.md).
+  [realm export](./exports/sigkollect-realm-export-2026-12-08.json) and the [playbook](./playbook.md).
 
 ## 📖 Context
 
@@ -210,8 +210,10 @@ the file itself, the tool that guards its actions blocked it: approvals are writ
    [`tools/elevate.py`](./tools/elevate.py) checks every row, grants inside the window and removes
    outside it; admin roles on other accounts are reported, not removed. A launchd job
    ([template](./tools/launchd/com.sigkollect.elevate-expire.plist)) runs the expiry every 15
-   minutes with the secret from the macOS Keychain; `grant` refuses the Keychain. A repeated
-   request ID grants nothing (D-117).
+   minutes with the secret from the macOS Keychain; `grant` refuses the Keychain. That refusal is a
+   rule in the script, not in Keycloak: the secret holds realm admin, and anything running as the
+   same macOS user can read the Keychain item (D-120). A repeated request ID grants nothing
+   (D-117).
 5. **MFA and sessions.** A copy of the browser flow with the second factor required for every
    account; 30 idle minutes and 8 hours at most for a sign-in.
 6. **Admin console step-up.** Its own flow, set as an override on `security-admin-console`: the
@@ -220,7 +222,8 @@ the file itself, the tool that guards its actions blocked it: approvals are writ
 7. **Attribute rule.** `jml.py` copies `employment_type` from HR onto each account (admin-only, in
    the user profile). The client `customer-data-api` holds a role policy and a regex policy on the
    token's `employment_type`, joined by one unanimous permission; the default allow-all resource,
-   policy and permission were deleted.
+   policy and permission were deleted. The claim comes from the `employment-type` client scope.
+8. **Built-in clients.** Direct access grants switched off on `admin-cli` (D-121).
 
 ### Result
 
@@ -252,6 +255,15 @@ the file itself, the tool that guards its actions blocked it: approvals are writ
   elevation). Valid by the clock, recorded as an audit finding.
 - **The grant command ran twice** and wrote two copies of one approval; `elevate.py` now refuses
   both until the file is fixed.
+- **A code review found a bypass.** The built-in `admin-cli` client accepted passwords directly,
+  through a flow that asks for a code only from enrolled users: a password alone for anyone not yet
+  enrolled, and an Admin API token without the passkey for an elevated admin. Its direct grants are
+  now off; the same request answers `unauthorized_client` (D-121).
+- **The token mapper sat on one client.** The tests passed, but a token from any real staff app would
+  have lacked `employment_type`. It now lives in the `employment-type` client scope, added to the
+  clients by hand, because a realm default reaches only new clients (D-121).
+- **I overstated the expiry job.** "It can take power away but never hand it out" is true of the
+  script, not of the secret it reads. Corrected after the same review (D-120).
 
 ### What milestone 2 demonstrates
 
@@ -278,8 +290,9 @@ separates two people in the same job.
   enforced control. The HR file is a CSV, not an HR system, and nothing runs the script on a
   schedule.
 - Elevation approvals are rows in a CSV: nothing proves the CTO wrote them. The expiry job runs on a
-  laptop and does not run while it sleeps, and the realm admin secret it uses sits in that laptop's
-  Keychain.
+  laptop and does not run while it sleeps, so an elevation can outlast its window by more than 15
+  minutes. The realm admin secret it uses sits in that laptop's Keychain, readable by anything that
+  runs as the same user: the expire-only rule is a script convention, not a security boundary.
 - Whether a token issued before a role is removed keeps working until it expires (5 minutes here)
   was not tested.
 - Only one admin has registered a passkey, and the WebAuthn policy does not require user
@@ -317,13 +330,15 @@ run of any script:
 Then run `python3 tools/jml.py` (dry run) and `python3 tools/jml.py --apply`.
 
 For milestone 2, the console steps are in order in the decision log (D-107 to D-116) and their
-result is in [`realm/sigkollect-realm-export-2026-12-08.json`](./realm/sigkollect-realm-export-2026-12-08.json),
-a partial export with secrets masked. In short: create `breakglass` in the master realm; declare
+result is in [`exports/sigkollect-realm-export-2026-12-08.json`](./exports/sigkollect-realm-export-2026-12-08.json),
+a partial export with the client secrets removed. It sits outside `realm/` because Keycloak imports
+every file in that folder on a first start; the playbook's "After a wipe" says how to use it. In short: create `breakglass` in the master realm; declare
 `employment_type` in the user profile; create the confidential client `sigkollect-elevate` with
 `realm-admin` and the `kc-admin-api` scope; build the two flows and the session limits of steps 5
 and 6; and build `customer-data-api`. Store the elevate secret in a password manager, and in the
-Keychain only for the expiry job (`security add-generic-password -s sigkollect-elevate -a expire -T
-/usr/bin/security -w`).
+Keychain for the expiry job (`security add-generic-password -s sigkollect-elevate -a expire -T
+/usr/bin/security -w`). Create `logs/` before loading the launchd job (`mkdir -p logs`): its output
+goes there.
 
 - [`docker-compose.yml`](./docker-compose.yml) and [`.env.example`](./.env.example): Keycloak and
   PostgreSQL, pinned by digest.
