@@ -42,10 +42,9 @@ services:
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: ${POSTGRES_USER:?set in .env}
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
-      # Temporary admin in the master realm, used once to create a permanent
-      # one. Keycloak warns until it is replaced (milestone 2).
-      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?set in .env}
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?set in .env}
+      # No bootstrap admin here (D-111): breakglass replaced it, and no admin
+      # password sits in .env. On a wiped database, create a temporary admin
+      # with `kc.sh bootstrap-admin user` (Keycloak guide: bootstrap admin recovery).
     volumes:
       - ./realm:/opt/keycloak/data/import:ro
     ports:
