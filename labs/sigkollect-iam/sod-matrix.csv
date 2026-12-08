@@ -1,0 +1,5 @@
+rule_id,role_a,role_b,checked_in,risk_id,why
+SOD-1,ROLE-OPS-LEAD,ROLE-FIN-PAYOUT-APPROVER,keycloak,R-13,"One person could request a change to a merchant's bank details and approve it, so a payout goes to an attacker's account with no second check."
+SOD-2,ROLE-IT-ADMIN,ROLE-HR-ADMIN,keycloak,R-09,"One person would control both who is employed and the accounts and permissions that follow: creating, changing, disabling and granting with no second person, which in an attacker's hands is every account."
+SOD-3,ROLE-IT-ADMIN,ROLE-SECURITY,keycloak,R-06,"IT would do security's checks on its own work, reviewing the access it granted and reading the logs of its own changes, so it could approve itself or hide a mistake."
+SOD-4,ROLE-ENG-DEV,ROLE-ENG-MAINTAINER,github,R-04,"Allowed as roles. The conflict is approving your own pull request, which GitHub branch protection stops, so Keycloak does not check this pair."

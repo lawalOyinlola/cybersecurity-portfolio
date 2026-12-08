@@ -94,7 +94,7 @@ def prepare(args):
 
     sheets, disabled = {}, 0
     for u in kc.users():
-        if u["username"].startswith("service-account-"):
+        if u.get("serviceAccountClientId"):
             continue
         if not u["enabled"]:
             disabled += 1  # a disabled account cannot use its roles

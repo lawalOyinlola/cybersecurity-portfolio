@@ -42,3 +42,4 @@ SK-0040,Ronke,Shittu,ronke.shittu@sigkollect.example,People,People administrator
 SK-0041,Bayo,Adewale,bayo.adewale@sigkollect.example,Customer Operations,Support agent,ROLE-OPS-AGENT,SK-0024,employee,2024-01-08,2026-09-30,left,2026-09-30
 SK-0042,Ese,Ighalo,ese.ighalo@sigkollect.example,Engineering,Engineer,ROLE-ENG-DEV,SK-0005,employee,2024-05-13,2026-11-28,active,2026-10-30
 SK-0043,Tope,Akinola,tope.akinola@sigkollect.example,Sales and Partnerships,Account executive,ROLE-SALES,SK-0011,employee,2023-09-11,2026-06-15,left,2026-06-15
+SK-0044,Shadrach,Agbaje,shadrach.agbaje@sigkollect.example,Customer Operations,,ROLE-OPS-AGENT,SK-0025,contractor,2026-12-07,2027-03-28,active,2026-12-07
