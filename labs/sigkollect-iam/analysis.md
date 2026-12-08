@@ -36,11 +36,11 @@ the same controls in Microsoft Entra ID.
     30-minute realm session signed the console back in. A step-up flow with a 10-minute maximum age
     fixed it.
   - Milestone 2: the low-power sync account was refused both when adding and when removing an admin
-    role, so the expiry job holds realm admin. The script accepts the stored secret only for
-    `expire`, but that is a check on the command line: the secret itself can grant roles.
+    role, so the expiry job has to hold realm admin (see Limits for what that costs).
   - Milestone 2: with nobody watching, the job removed an elevation 12 minutes after its window
-    ended. While the job runs, a role mapping outlasts its window by at most 15 minutes; a missed
-    run leaves it longer. (A token already issued is a separate question, not tested.)
+    ended.
+  - Milestone 2: a code review found the built-in `admin-cli` client accepting passwords directly,
+    around both the MFA rule and the admin step-up; its direct grants are now off.
 - **The deliverable.** The [scripts](./tools/), the [Compose file](./docker-compose.yml), the
   [role catalogue](./role-catalogue.md), the [HR file](./data/hr-export.csv) and the
   [2026-Q4 review](./reviews/2026-Q4/summary.md); for milestone 2 the
@@ -70,7 +70,7 @@ policies, and an attribute-based rule.
 
 <p align="center"><img src="./images/cover.png" alt="The jml.py apply run on 2 December 2026 (a mover gains ROLE-COMPLIANCE and loses ROLE-OPS-LEAD, a leaver is disabled, one HR row is flagged and one orphan reported, three changes made by the service account), with Keycloak's admin events below it: a role mapping DELETE by the service account and a user UPDATE by the bootstrap admin." width="720"></p>
 
-## ⚙️ Action
+## ⚙️ Milestone 1: action
 
 I ran the lab as a set of logged decisions, as in labs 1 and 2. An AI assistant set out the options
 for each decision; at my request it drafted the role catalogue and the HR file's columns, generated
@@ -125,7 +125,7 @@ decisions were mine, with the assistant helping fill in the sheets.
 
 ![How jml.py reads one HR row: five rules in order, first match wins. Status left, end date passed, suspended, start date in the future, and otherwise active. The example is SK-0042, whose end date has passed while status still says active: a leaver, no account made, and the row flagged for HR.](./images/jml-rules.svg)
 
-## ✅ Result
+## ✅ Milestone 1: result
 
 | Run | Date | Result |
 |---|---|---|
@@ -155,7 +155,7 @@ lasted until the next JML run put it back.
 no last sign-in on the user, so an event store that expires in 30 days makes a person who signed in
 40 days ago look dormant. The report reads the realm's expiry and says so.
 
-## 🔧 What I got wrong and fixed
+## 🔧 Milestone 1: what I got wrong and fixed
 
 - **The service account had no audience.** Fixed with the `kc-admin-api` scope (above). The shortcut,
   the bootstrap admin's password, would have worked and been worse: full control of
@@ -170,7 +170,7 @@ no last sign-in on the user, so an event store that expires in 30 days makes a p
   before. In a real review an unused privileged account is a reason to remove; here that rule could
   not be tested, and the summary says so.
 
-## 🧠 What this demonstrates
+## 🧠 What milestone 1 demonstrates
 
 Identity lifecycle as a control with a source of truth: the HR file decides and Keycloak follows.
 For an active person, a catalogue role (a `ROLE-*` realm role) changed anywhere else is put back on
@@ -284,7 +284,6 @@ separates two people in the same job.
   `offline_access`. (The bootstrap admin and the missing MFA from milestone 1 are fixed in
   milestone 2.)
 - Events never expire, which keeps the dormant check honest and lets storage grow without limit.
-- Whether a disabled user's existing sessions and tokens end at once was not tested.
 - The JML script compares `ROLE-*` realm roles and the enabled state only. A realm role outside that
   pattern (one made by hand as `finance-admin`, say), a client role, a group membership or a name or
   email change in the HR file is not picked up, and stays after a run.
@@ -295,8 +294,8 @@ separates two people in the same job.
   laptop and does not run while it sleeps, so an elevation can outlast its window by more than 15
   minutes. The realm admin secret it uses sits in that laptop's Keychain, readable by anything that
   runs as the same user: the expire-only rule is a script convention, not a security boundary.
-- Whether a token issued before a role is removed keeps working until it expires (5 minutes here)
-  was not tested.
+- Not tested: whether a disabled user's sessions and tokens end at once, and whether a token issued
+  before a role is removed keeps working until it expires (5 minutes here).
 - Only one admin has registered a passkey, and the WebAuthn policy does not require user
   verification.
 - `customer-data-api` makes decisions, but no application asks it for one; Keycloak is the decision
