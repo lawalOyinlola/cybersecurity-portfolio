@@ -1,0 +1,165 @@
+# Identity and access playbook: from the SigKollect lab to a real company
+
+This playbook takes what the SigKollect identity lab built by hand in Keycloak and sets it against
+how a company runs the same controls with Microsoft Entra ID. It covers who approves what, the
+do's and don'ts, the principles behind them, and the lessons the lab taught. The lab itself is in
+[analysis.md](./analysis.md) and the two lab pages on
+[lawaloyinlola.com](https://lawaloyinlola.com/security/labs/sigkollect-joiners-movers-leavers).
+
+SigKollect is a fictional payments company. The Entra statements below come from Microsoft Learn,
+read on 8 December 2026; the sources are listed at the end. Licences change, so check the current
+page before you plan a purchase.
+
+## The lab in one table
+
+| Control | What the lab built | Evidence |
+|---|---|---|
+| Source of truth | An HR file decides every account; `jml.py` makes Keycloak match it, dry run by default | Milestone 1, D-93 to D-100 |
+| Least privilege for automation | Two service accounts: one changes users, one only reads | D-96, D-98 |
+| Dormant and orphaned accounts | A report against the 45-day rule in CIS Controls v8.1 safeguard 5.3 | Milestone 1 |
+| Access review | One sheet per role owner, a checker, removals through the HR file | 2026-Q4 review |
+| Segregation of duties | Three role pairs blocked by the sync and found by a read-only check; exceptions are risk acceptances of at most 90 days | D-104 to D-106 |
+| Break-glass | One server admin, password in a separate vault, master realm events on | D-107, D-108 |
+| Admin accounts | `adm.` accounts for the two IT admins, issued from HR data, no standing rights | D-108, D-109 |
+| Just-in-time elevation | CTO approval in a file, at most 4 hours, removed by a job every 15 minutes | D-110, D-111, D-117 |
+| MFA and sessions | An authenticator for every account; 8-hour sign-in ceiling | D-112 |
+| Admin step-up | Password and passkey on the admin console, asked again after 10 minutes | D-113 to D-115 |
+| Attribute rule | Contractors get no customer data, decided by Keycloak Authorization Services | D-116 |
+
+The decision numbers refer to the programme's decision log, which records the options, the choice
+and the reason for each.
+
+## How a real company runs it
+
+### The flow, and who approves what
+
+| Event | What starts it | Who approves | What the platform does |
+|---|---|---|---|
+| Joiner | HR records a hire | The hiring manager, through the HR record | HR-driven provisioning creates the account; lifecycle workflows run joiner tasks, such as a temporary password and a welcome email |
+| Mover | HR records a change of job | The new manager; the role owner for any privileged role | The account is updated; access from the old job is removed, not kept |
+| Leaver | HR records an end date or a dismissal | Nobody: the HR record is the decision | The account is disabled on the last day, or at once for a dismissal; revoking open sessions is a separate step to check |
+| Access request | A person asks for an access package | The role owner or manager, as the package's policy says | Entitlement management assigns it, with an end date where the policy sets one |
+| Conflicting access | A request that completes a forbidden pair | A role owner within the risk appetite, the board above it | Separation of duties settings refuse the request; an exception is a time-limited, reviewed assignment |
+| Admin work | An eligible admin activates a role | The role's approver, for example the CTO | PIM activates the role for a set time, with MFA and a justification, then ends it |
+| Emergency | Every normal admin path has failed | Used by an authorised person; reviewed afterwards | Emergency access accounts sign in; every sign-in alerts |
+| Quarterly review | The schedule | Role owners, not line managers | Access reviews collect each reviewer's decision, on a recurring schedule |
+
+### Lab to Entra
+
+| In this lab | In Microsoft Entra ID |
+|---|---|
+| `hr-export.csv` and `jml.py` | HR-driven provisioning from Workday or SuccessFactors, with lifecycle workflows for joiner, mover and leaver tasks (Entra ID Governance or Entra Suite licence) |
+| Role catalogue and realm roles | App roles and groups, handed out through access packages in entitlement management |
+| `sod-matrix.csv` and the block in `jml.py` | Separation of duties on an access package: incompatible access packages and incompatible groups (Entra ID P2 or ID Governance) |
+| `sod-exceptions.csv` | A separate access package for the overlapping access, with a shorter expiry and more frequent reviews, as Microsoft suggests for overrides |
+| `adm.` accounts and `elevate.py` | Privileged Identity Management: eligible roles, activation with approval, MFA and a justification, time-bound assignments |
+| The 15-minute expiry job | PIM ends the activation itself at the end of its duration |
+| `breakglass` | Two or more cloud-only emergency access accounts, permanently active, with phishing-resistant sign-in |
+| Realm browser flow with OTP required | Conditional Access requiring MFA, or an authentication strength, for all users |
+| Session limits and the console step-up | Conditional Access sign-in frequency for admin portals, or reauthentication on PIM activation |
+| `customer-data-api` and its attribute policy | Attribute-based rules in the application, or app roles granted through access packages scoped by attributes |
+| `access-review.py` | Access reviews, recurring, with role owners as reviewers |
+
+### What Microsoft's guidance adds that the lab does not have
+
+- **Two emergency accounts, not one.** Microsoft recommends at least two, cloud-only, with
+  phishing-resistant sign-in that differs from the normal admin accounts, excluded from Conditional
+  Access policies that block or restrict sign-in, alerting on every sign-in, and tested at least
+  every 90 days.
+- **Re-prompting has a cost.** Microsoft's session lifetime guidance warns that users asked for
+  credentials too often learn to type them into any prompt, and that requiring reauthentication
+  every time can cause MFA fatigue. Use short sign-in frequency for admin portals and sensitive
+  apps only.
+- **Separation of duties is one-directional per setting.** Marking package A incompatible with B
+  does not mark B incompatible with A; you set both.
+
+## Do's and don'ts
+
+**Do**
+
+- Let one source of truth decide who has an account, and make the identity provider match it.
+- Disable leavers on the day, and keep the account and its log until retention ends.
+- Give every admin a separate account with no standing rights, and grant rights for a window.
+- Make the end of an elevation automatic, and test it with nobody watching.
+- Require MFA for every account, and phishing-resistant MFA (a passkey) for admins.
+- Keep break-glass credentials in a separate store, and alert on every break-glass sign-in.
+- Run the verify step for each control: leave the console idle past its limit and click.
+- Write approvals in the approver's name, for one stated task.
+- Treat a segregation of duties exception as a risk acceptance with an end date.
+- Make a new policy engine deny by default, and check what it does when no rule matches.
+
+**Don't**
+
+- Don't run daily admin work as the bootstrap or server admin.
+- Don't trust a setting because the console shows it saved; test the behaviour.
+- Don't let a scheduled job read a secret that can grant access; let it only remove.
+- Don't put a password and its second factor in the same vault.
+- Don't let users edit the attributes your access rules read.
+- Don't keep two copies of one approval; an ambiguous approval should grant nothing.
+- Don't edit an HR or approval CSV in a spreadsheet app; it rewrites dates and line endings.
+- Don't use one elevation for a task its approval did not name.
+
+## Principles
+
+- **Least privilege.** Each person, admin and service account holds only what the current task
+  needs. In the lab, the sync account cannot change admin roles, and the report account cannot
+  change anything.
+- **Segregation of duties.** No one person can complete a sensitive process alone, such as
+  requesting and approving a bank detail change. Block it where access is granted, and detect it
+  where access already exists.
+- **Just-in-time access.** Privilege exists only inside an approved window. A stolen admin account
+  outside that window has nothing to use.
+- **Deny by default.** No rule means no access. Keycloak's new authorization client allowed
+  everything until its default permission was deleted.
+- **Defence in depth on sign-in.** MFA for all, phishing-resistant MFA and a shorter re-prompt for
+  admins, and a minimum authentication level enforced by the server, not requested by the page.
+- **Attributes on top of roles.** Roles say what a job needs; attributes such as employment type
+  decide who may hold that role with sensitive data.
+- **Evidence over claims.** Every control has a test that shows it working, and a log that names
+  who did each change.
+
+## Lessons the lab taught
+
+1. **A session limit can do nothing.** The admin console's 10-minute idle limit was saved and shown,
+   and an idle console still signed back in, because the 30-minute realm session re-issued it
+   through the Cookie step. Only a step-up flow with a maximum age closed it.
+2. **Removing a privilege needs as much power as granting it.** The everyday sync account was
+   refused both ways, so the expiry job needs admin power, and the design had to limit what that
+   job can do instead.
+3. **An end time is only real if something enforces it.** The scheduled job removed rights
+   12 minutes after a window ended, with nobody present. The worst case is the window plus the
+   schedule interval, and that is the honest answer to an auditor.
+4. **The first fix can be too strict.** Removing the Cookie step made the console ask on every
+   reload, which teaches admins to avoid reloading. The kept fix asks only after 10 minutes.
+5. **Validation protects you from your own tools.** A spreadsheet save rewrote every date in the HR
+   file. The sync rejected the rows instead of acting on misread dates.
+6. **Defaults are not secure.** The bootstrap admin, the optional MFA in the default browser flow
+   and the allow-all default permission all had to be removed or changed by hand.
+7. **Purpose matters as much as time.** An elevation used for a task its approval did not name was
+   valid by the clock and still an audit finding.
+8. **Where a factor is stored is part of the control.** The passkey went to Apple Passwords and the
+   password stayed in Bitwarden, so one opened vault does not give both factors.
+
+## After a wipe
+
+The lab's README runs the set-up. A wipe (`docker compose down -v`) loses what the realm import
+file does not hold, so after a fresh start:
+
+1. Create a temporary admin with `kc.sh bootstrap-admin user` (server stopped), then recreate
+   `breakglass` and delete the temporary admin.
+2. Import or re-apply `realm/sigkollect-realm-export-2026-12-08.json` for the flows, session limits,
+   user profile and clients. Client secrets in it are masked: set new ones and update `.env`,
+   Bitwarden and the Keychain item.
+3. Run `jml.py --apply` to recreate the accounts. Everyone enrols MFA again, and admins register
+   passkeys again.
+4. Reload the launchd expiry job and check its log.
+
+## Sources
+
+- Microsoft Learn, "What is Privileged Identity Management?" (Entra ID Governance).
+- Microsoft Learn, "What are lifecycle workflows?" (Entra ID Governance).
+- Microsoft Learn, "Configure separation of duties for an access package in entitlement management".
+- Microsoft Learn, "Manage emergency access admin accounts" (Entra ID).
+- Microsoft Learn, "Conditional Access adaptive session lifetime policies".
+- Microsoft Learn, "What are access reviews?" (Entra ID Governance).
+- Keycloak Server Administration Guide and Authorization Services guide, read 2026-12-07.
