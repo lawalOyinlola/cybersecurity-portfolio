@@ -7,8 +7,8 @@ orphaned account report, and a quarterly access review whose removals go through
 role removed in the console comes back on the next run; a role removed in the HR file is gone, and
 the admin log names who did each. Milestone 2 adds segregation of duties, a break-glass account,
 admin accounts with no standing rights, elevation that the CTO approves and a scheduled job ends,
-MFA for every account, a passkey step-up on the admin console, and an attribute rule that keeps
-contractors out of customer data. The [playbook](./playbook.md) sets both against how a company runs
+MFA for every account, a passkey step-up on the admin console, and an attribute rule for which
+Keycloak returns deny when a contractor asks for customer data (no application enforces it yet). The [playbook](./playbook.md) sets both against how a company runs
 the same controls in Microsoft Entra ID.
 
 ## ⏱️ Two-minute view
@@ -210,7 +210,9 @@ the file itself, the tool that guards its actions blocked it: approvals are writ
 4. **Just-in-time elevation.** [`elevations.csv`](./elevations.csv) holds the CTO's approvals: who,
    a profile (`users` or `realm`), why, a reference and a window of at most 4 hours.
    [`tools/elevate.py`](./tools/elevate.py) checks every row, grants inside the window and removes
-   outside it; admin roles on other accounts are reported, not removed. A launchd job
+   outside it; admin roles on other accounts are reported, not removed. The elevation client holds
+   `realm-admin` because the `realm` profile grants it: a client with only `manage-users` was refused
+   both ways in the D-110 test. A launchd job
    ([template](./tools/launchd/com.sigkollect.elevate-expire.plist)) runs the expiry every 15
    minutes with the secret from the macOS Keychain; `grant` refuses the Keychain. That refusal is a
    rule in the script, not in Keycloak: the secret holds realm admin, and anything running as the
