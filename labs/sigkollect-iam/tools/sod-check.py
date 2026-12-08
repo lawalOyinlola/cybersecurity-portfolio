@@ -44,7 +44,7 @@ def main():
 
     open_conflicts, covered, disabled = 0, 0, 0
     for u in kc.users():
-        if u["username"].startswith("service-account-"):
+        if u.get("serviceAccountClientId"):
             continue
         # Effective roles: a conflicting role reached through a composite is
         # still held (D-120). Removal stays a direct-mapping job in jml.py.
