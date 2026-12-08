@@ -203,12 +203,15 @@ file does not hold, so after a fresh start:
    person who needs to sign in. Each password is handed over in person. Each owner sets their own password at
    first sign-in and then enrols MFA again; admins also register their passkeys again (D-109).
 7. Create the `logs/` folder and reload the launchd expiry job. If it is still loaded, unload it
-   first, then load it and read the log:
+   first, then load it and read the log. The job runs once at load, so the last line must be an
+   `Expiry:` line stamped at or after the time `date` prints; an older stamp or a `FAILED` line means
+   the run did not work:
 
    ```bash
    launchctl bootout gui/$(id -u)/com.sigkollect.elevate-expire 2>/dev/null
-   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sigkollect.elevate-expire.plist
-   sleep 5; tail -3 logs/elevate-expire.log
+   date -u '+reloaded %Y-%m-%d %H:%M UTC'
+   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sigkollect.elevate-expire.plist \
+     && sleep 5 && tail -3 logs/elevate-expire.log
    ```
 
 ## Sources
