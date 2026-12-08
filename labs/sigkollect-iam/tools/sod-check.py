@@ -46,7 +46,9 @@ def main():
     for u in kc.users():
         if u["username"].startswith("service-account-"):
             continue
-        held = {r["name"] for r in kc.user_roles(u["id"])}
+        # Effective roles: a conflicting role reached through a composite is
+        # still held (D-120). Removal stays a direct-mapping job in jml.py.
+        held = {r["name"] for r in kc.effective_roles(u["id"])}
         broken = sod.conflicts(held, rules)
         if not broken:
             continue
