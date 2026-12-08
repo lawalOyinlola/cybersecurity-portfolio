@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Lab 3 (D-110, D-111): every 15 minutes, remove admin roles with no approval in force.
+     It reads the sigkollect-elevate secret from the Keychain and runs only `expire`. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.sigkollect.elevate-expire</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>tools/elevate.py</string>
+    <string>expire</string>
+    <string>--secret-from</string>
+    <string>keychain</string>
+  </array>
+  <key>WorkingDirectory</key><string>__LAB_DIR__</string>
+  <key>StartInterval</key><integer>900</integer>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>__LAB_DIR__/logs/elevate-expire.log</string>
+  <key>StandardErrorPath</key><string>__LAB_DIR__/logs/elevate-expire.log</string>
+</dict>
+</plist>
