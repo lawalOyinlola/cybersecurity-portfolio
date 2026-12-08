@@ -13,7 +13,7 @@ import csv
 import datetime as dt
 import importlib.util
 
-from jml import ROOT
+from jml import ROOT, desired_state
 
 MATRIX_FILE = ROOT / "sod-matrix.csv"
 EXCEPTIONS_FILE = ROOT / "sod-exceptions.csv"
@@ -45,7 +45,9 @@ def load_exceptions(rules, hr, today):
     """
     review = _review_module()
     catalogue = review.catalogue()
-    owners = review.owner_ids(catalogue, hr)  # owner title -> employee_ids holding that job
+    # Only role owners employed today can approve: a leaver keeps no authority (D-120).
+    active = {e: r for e, r in hr.items() if desired_state(r, today)[0] == "active"}
+    owners = review.owner_ids(catalogue, active)  # owner title -> employee_ids holding that job
     by_id = {r["rule_id"]: r for r in rules}
     valid, problems = {}, []
     if not EXCEPTIONS_FILE.exists():
