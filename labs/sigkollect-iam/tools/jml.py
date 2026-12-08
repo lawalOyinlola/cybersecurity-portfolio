@@ -558,12 +558,15 @@ def main():
     writes_attributes = any(kind in ("create", "set attributes") for kind, *_ in actions)
     if args.apply and actions and writes_attributes:
         # Keycloak silently drops an attribute its user profile does not
-        # declare. Stop before changing anything rather than report success.
+        # declare. Hold back only the actions that write it (D-120): a leaver
+        # must still be disabled while the declaration is missing.
         declared = {a["name"] for a in kc.call("GET", "/users/profile")[0]["attributes"]}
         missing = [a for a in SYNCED_ATTRIBUTES if a not in declared]
         if missing:
-            sys.exit(f"Declare {', '.join(missing)} in Realm settings > User profile (admin view and "
-                     "edit only) before --apply. Nothing was changed.")
+            held = [a for a in actions if a[0] in ("create", "set attributes")]
+            actions = [a for a in actions if a[0] not in ("create", "set attributes")]
+            print(f"\n  HELD BACK {len(held)} create and attribute action(s): declare {', '.join(missing)} "
+                  "in Realm settings > User profile (admin view and edit only), then run again.")
     if args.apply and actions:
         apply(actions, kc, known)
         print(f"\nApplied {len(actions)} changes. Each is in Events > Admin events, "
