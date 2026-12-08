@@ -197,22 +197,35 @@ file does not hold, so after a fresh start:
 5. Copy each client's new secret into `.env` and Bitwarden, and replace the Keychain item:
    `security add-generic-password -U -s sigkollect-elevate -a expire -T /usr/bin/security -w`
    (it prompts for the secret; `-U` updates the existing item).
-6. From this folder, run `python3 tools/jml.py --apply` to recreate the accounts. They have no
+6. From this folder, reload the launchd expiry job before anyone is elevated, so no elevation
+   runs without its removal. The job runs once at load. The check below waits up to 60 seconds
+   (one run takes a few seconds for this realm) for an `Expiry:` line written after the reload,
+   and prints `OK` or `STOP`. On `STOP`, fix the job before step 7:
+
+   ```bash
+   mkdir -p logs
+   launchctl bootout gui/$(id -u)/com.sigkollect.elevate-expire 2>/dev/null
+   touch logs/.reload-mark
+   result="STOP: launchctl could not load the job"
+   if launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sigkollect.elevate-expire.plist; then
+     result="STOP: no Expiry line after the reload within 60 seconds"
+     for i in $(seq 30); do
+       if [ logs/elevate-expire.log -nt logs/.reload-mark ] &&
+          last=$(tail -1 logs/elevate-expire.log) && [[ $last == *Expiry:* ]]; then
+         [[ $last == *FAILED* ]] && result="STOP: $last" || result="OK: $last"
+         break
+       fi
+       sleep 2
+     done
+   fi
+   echo "$result"
+   ```
+
+7. Run `python3 tools/jml.py --apply` to recreate the accounts. They have no
    password. `breakglass` sets a one-time temporary password for the two `adm.` accounts, since no
    admin can sign in yet; after that an admin, under a `users` elevation, does the same for each
    person who needs to sign in. Each password is handed over in person. Each owner sets their own password at
    first sign-in and then enrols MFA again; admins also register their passkeys again (D-109).
-7. Create the `logs/` folder and reload the launchd expiry job. If it is still loaded, unload it
-   first, then load it and read the log. The job runs once at load, so the last line must be an
-   `Expiry:` line stamped at or after the time `date` prints; an older stamp or a `FAILED` line means
-   the run did not work:
-
-   ```bash
-   launchctl bootout gui/$(id -u)/com.sigkollect.elevate-expire 2>/dev/null
-   date -u '+reloaded %Y-%m-%d %H:%M UTC'
-   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sigkollect.elevate-expire.plist \
-     && sleep 5 && tail -3 logs/elevate-expire.log
-   ```
 
 ## Sources
 
