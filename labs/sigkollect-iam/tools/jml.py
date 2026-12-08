@@ -300,8 +300,8 @@ def plan(hr, users, kc, today, rejected=frozenset(), sod_rules=(), sod_exception
         return out
     by_eid, by_name = {}, {}
     for u in users:
-        if u["username"].startswith("service-account-"):
-            continue  # Keycloak's own accounts for clients, not people
+        if u.get("serviceAccountClientId"):
+            continue  # Keycloak's own accounts for clients, not people (by marker, not by name)
         by_name[u["username"]] = u
         if u["username"].startswith(ADMIN_PREFIX):
             continue  # admin accounts share the employee_id; plan_admins() handles them
@@ -364,7 +364,7 @@ def plan(hr, users, kc, today, rejected=frozenset(), sod_rules=(), sod_exception
             actions.append(("enable", eid, user, None, "back from suspension or rehired"))
 
     for u in users:
-        if u["username"].startswith("service-account-") or u["username"].startswith(ADMIN_PREFIX):
+        if u.get("serviceAccountClientId") or u["username"].startswith(ADMIN_PREFIX):
             continue
         eid = (u.get("attributes") or {}).get("employee_id", [None])[0]
         if not eid:
@@ -386,20 +386,25 @@ def load_admins(hr):
     if not ADMIN_FILE.exists():
         return wanted, problems
     with ADMIN_FILE.open(newline="", encoding="utf-8") as f:
-        for n, row in enumerate(csv.DictReader(f), start=2):
-            eid, name = row["employee_id"].strip(), row["admin_username"].strip()
-            person = hr.get(eid)
-            where = f"admin-accounts.csv:{n} {eid}"
-            if person is None:
-                problems.append(f"{where}: not a valid row in the HR file")
-            elif ADMIN_QUALIFYING_ROLE not in person["roles"]:
-                problems.append(f"{where}: does not hold {ADMIN_QUALIFYING_ROLE} in the HR file")
-            elif name != ADMIN_PREFIX + person["work_email"]:
-                problems.append(f"{where}: admin_username must be {ADMIN_PREFIX + person['work_email']}")
-            elif eid in wanted:
-                problems.append(f"{where}: listed twice")
-            else:
-                wanted[eid] = {**row, "person": person}
+        reader = csv.DictReader(f)
+        rows = [{k: (v or "").strip() for k, v in r.items() if k} for r in reader]
+    if not {"employee_id", "admin_username"} <= set(reader.fieldnames or []):
+        problems.append("admin-accounts.csv: needs the columns employee_id and admin_username; no row used")
+        return wanted, problems
+    for n, row in enumerate(rows, start=2):
+        eid, name = row["employee_id"], row["admin_username"]
+        person = hr.get(eid)
+        where = f"admin-accounts.csv:{n} {eid}"
+        if person is None:
+            problems.append(f"{where}: not a valid row in the HR file")
+        elif ADMIN_QUALIFYING_ROLE not in person["roles"]:
+            problems.append(f"{where}: does not hold {ADMIN_QUALIFYING_ROLE} in the HR file")
+        elif name != ADMIN_PREFIX + person["work_email"]:
+            problems.append(f"{where}: admin_username must be {ADMIN_PREFIX + person['work_email']}")
+        elif eid in wanted:
+            problems.append(f"{where}: listed twice")
+        else:
+            wanted[eid] = {**row, "person": person}
     return wanted, problems
 
 
@@ -428,8 +433,16 @@ def plan_admins(hr, wanted, users, kc, today):
             linked = (user.get("attributes") or {}).get("employee_id", [None])[0]
             if linked != eid:
                 report.append(("Conflict", name, f"exists but is linked to {linked}, not {eid}: a person must decide"))
+    expected = {r["admin_username"].strip(): e for e, r in wanted.items()}
     for name, user in sorted(admins.items()):
         eid = (user.get("attributes") or {}).get("employee_id", [None])[0]
+        if name in should_exist and eid != expected.get(name):
+            # The right name but the wrong person: never kept enabled, never
+            # relinked. A person resolves it (D-123).
+            if user["enabled"]:
+                actions.append(("disable", eid or name, user, None,
+                                f"admin account linked to {eid}, not {expected.get(name)}: disabled for review"))
+            continue
         if name not in should_exist:
             if user["enabled"]:
                 why = "the person is not active, or no longer listed in admin-accounts.csv"
@@ -448,57 +461,78 @@ def plan_admins(hr, wanted, users, kc, today):
 
 
 def apply(actions, kc, role_ids):
-    for kind, eid, target, roles, _ in actions:
-        if kind == "create":
-            row = target
-            _, headers = kc.call("POST", "/users", {
-                "username": row["work_email"],
-                "email": row["work_email"],
-                "firstName": row["given_name"],
-                "lastName": row["family_name"],
-                "enabled": True,
-                "attributes": {"employee_id": [eid], **{a: [row[a]] for a in SYNCED_ATTRIBUTES}},
-            })
-            user_id = headers["Location"].rsplit("/", 1)[1]
-            kc.call("POST", f"/users/{user_id}/role-mappings/realm", [role_ids[r] for r in roles])
-        elif kind == "create admin":
-            person, name = target["person"], target["admin_username"].strip()
-            # No role at all, and no password: the owner sets one at first
-            # sign-in, from a one-time password an admin hands over (D-109).
-            kc.call("POST", "/users", {
-                "username": name,
-                "email": name,
-                "firstName": person["given_name"],
-                # The same name as the daily account: Keycloak's person-name check
-                # refuses characters such as brackets, and the adm. username
-                # already marks it as the admin account.
-                "lastName": person["family_name"],
-                "enabled": True,
-                "attributes": {"employee_id": [eid]},
-                "requiredActions": ADMIN_REQUIRED_ACTIONS,
-            })
-        elif kind in ("disable", "enable"):
-            # Disable, never delete: the account and its admin events stay for
-            # the audit trail. Deletion comes later, after log retention.
-            # Read the account again first: the plan's copy is from before this
-            # run, and sending it back would undo an attribute set earlier in it.
-            user, _ = kc.call("GET", f"/users/{target['id']}")
-            kc.call("PUT", f"/users/{target['id']}", dict(user, enabled=(kind == "enable")))
-        elif kind == "set attributes":
-            # Send the whole account back with the changed values merged in:
-            # a PUT with only the new attribute would drop employee_id.
-            user, _ = kc.call("GET", f"/users/{target['id']}")
-            attrs = dict(user.get("attributes") or {})
-            attrs.update({k: [v] for k, v in (item.split("=", 1) for item in roles)})
-            kc.call("PUT", f"/users/{target['id']}", dict(user, attributes=attrs))
-        elif kind == "add roles":
-            kc.call("POST", f"/users/{target['id']}/role-mappings/realm", [role_ids[r] for r in roles])
-        elif kind == "remove roles":
-            # Take the role from what the user holds, not from the catalogue: a
-            # role retired from the catalogue must still be removable.
-            held = {r["name"]: {"id": r["id"], "name": r["name"]} for r in kc.user_roles(target["id"])}
-            kc.call("DELETE", f"/users/{target['id']}/role-mappings/realm",
-                    [held[r] for r in roles if r in held])
+    """Carry the plan out. Disables go first, so a failed create or grant can
+    never stop a revocation. A failed step is reported and the run goes on;
+    later steps for the same person are skipped, since they depend on it
+    (attributes before roles, removals before additions). Returns the number
+    of failed or skipped steps (D-123)."""
+    ordered = [a for a in actions if a[0] == "disable"] + [a for a in actions if a[0] != "disable"]
+    failed, broken = 0, set()
+    for kind, eid, target, roles, _ in ordered:
+        if eid in broken:
+            failed += 1
+            print(f"  SKIPPED   {kind} {eid}: an earlier step for this person failed")
+            continue
+        try:
+            _apply_one(kind, eid, target, roles, kc, role_ids)
+        except RuntimeError as err:
+            failed += 1
+            broken.add(eid)
+            print(f"  FAILED    {kind} {eid}: {err}")
+    return failed
+
+
+def _apply_one(kind, eid, target, roles, kc, role_ids):
+    if kind == "create":
+        row = target
+        _, headers = kc.call("POST", "/users", {
+            "username": row["work_email"],
+            "email": row["work_email"],
+            "firstName": row["given_name"],
+            "lastName": row["family_name"],
+            "enabled": True,
+            "attributes": {"employee_id": [eid], **{a: [row[a]] for a in SYNCED_ATTRIBUTES}},
+        })
+        user_id = headers["Location"].rsplit("/", 1)[1]
+        kc.call("POST", f"/users/{user_id}/role-mappings/realm", [role_ids[r] for r in roles])
+    elif kind == "create admin":
+        person, name = target["person"], target["admin_username"].strip()
+        # No role at all, and no password: the owner sets one at first
+        # sign-in, from a one-time password an admin hands over (D-109).
+        kc.call("POST", "/users", {
+            "username": name,
+            "email": name,
+            "firstName": person["given_name"],
+            # The same name as the daily account: Keycloak's person-name check
+            # refuses characters such as brackets, and the adm. username
+            # already marks it as the admin account.
+            "lastName": person["family_name"],
+            "enabled": True,
+            "attributes": {"employee_id": [eid]},
+            "requiredActions": ADMIN_REQUIRED_ACTIONS,
+        })
+    elif kind in ("disable", "enable"):
+        # Disable, never delete: the account and its admin events stay for
+        # the audit trail. Deletion comes later, after log retention.
+        # Read the account again first: the plan's copy is from before this
+        # run, and sending it back would undo an attribute set earlier in it.
+        user, _ = kc.call("GET", f"/users/{target['id']}")
+        kc.call("PUT", f"/users/{target['id']}", dict(user, enabled=(kind == "enable")))
+    elif kind == "set attributes":
+        # Send the whole account back with the changed values merged in:
+        # a PUT with only the new attribute would drop employee_id.
+        user, _ = kc.call("GET", f"/users/{target['id']}")
+        attrs = dict(user.get("attributes") or {})
+        attrs.update({k: [v] for k, v in (item.split("=", 1) for item in roles)})
+        kc.call("PUT", f"/users/{target['id']}", dict(user, attributes=attrs))
+    elif kind == "add roles":
+        kc.call("POST", f"/users/{target['id']}/role-mappings/realm", [role_ids[r] for r in roles])
+    elif kind == "remove roles":
+        # Take the role from what the user holds, not from the catalogue: a
+        # role retired from the catalogue must still be removable.
+        held = {r["name"]: {"id": r["id"], "name": r["name"]} for r in kc.user_roles(target["id"])}
+        kc.call("DELETE", f"/users/{target['id']}/role-mappings/realm",
+                [held[r] for r in roles if r in held])
 
 
 # --- Main ---------------------------------------------------------------------
@@ -563,14 +597,21 @@ def main():
         declared = {a["name"] for a in kc.call("GET", "/users/profile")[0]["attributes"]}
         missing = [a for a in SYNCED_ATTRIBUTES if a not in declared]
         if missing:
-            held = [a for a in actions if a[0] in ("create", "set attributes")]
-            actions = [a for a in actions if a[0] not in ("create", "set attributes")]
-            print(f"\n  HELD BACK {len(held)} create and attribute action(s): declare {', '.join(missing)} "
+            # A grant or enable for someone whose attribute cannot be written
+            # waits too: a new contractor must not get a role while still
+            # labelled employee (D-116, D-123). Removals and disables still run.
+            waiting = {a[1] for a in actions if a[0] == "set attributes"}
+            hold = lambda a: a[0] in ("create", "set attributes") or (a[0] in ("add roles", "enable") and a[1] in waiting)
+            held = [a for a in actions if hold(a)]
+            actions = [a for a in actions if not hold(a)]
+            print(f"\n  HELD BACK {len(held)} create, attribute and dependent action(s): declare {', '.join(missing)} "
                   "in Realm settings > User profile (admin view and edit only), then run again.")
     if args.apply and actions:
-        apply(actions, kc, known)
-        print(f"\nApplied {len(actions)} changes. Each is in Events > Admin events, "
+        failed = apply(actions, kc, known)
+        print(f"\nApplied {len(actions) - failed} of {len(actions)} changes. Each is in Events > Admin events, "
               "made by service-account-sigkollect-jml.")
+        if failed:
+            sys.exit(f"{failed} change(s) failed; fix the cause and run again")
 
 
 if __name__ == "__main__":
