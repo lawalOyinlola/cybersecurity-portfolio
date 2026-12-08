@@ -58,7 +58,7 @@ def build(kc, hr, today, rejected=frozenset()):
     rows = []
     logins = last_logins(kc)
     for u in kc.users():
-        if u["username"].startswith("service-account-"):
+        if u.get("serviceAccountClientId"):
             continue
         eid = (u.get("attributes") or {}).get("employee_id", [None])[0]
         person = hr.get(eid)
