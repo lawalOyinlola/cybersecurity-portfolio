@@ -69,7 +69,9 @@ def load_approvals(hr, admins, now):
     """
     owners = sod._review_module()
     catalogue = owners.catalogue()
-    approver_ids = owners.owner_ids(catalogue, hr).get(catalogue[APPROVER_OWNS]["owner"], set())
+    # Only someone employed today can approve: a leaver's ID is not an approver.
+    active = {e: r for e, r in hr.items() if desired_state(r, dt.date.today())[0] == "active"}
+    approver_ids = owners.owner_ids(catalogue, active).get(catalogue[APPROVER_OWNS]["owner"], set())
     in_force, valid, problems = {}, {}, []
     if not APPROVALS_FILE.exists():
         return in_force, valid, problems
@@ -93,6 +95,8 @@ def load_approvals(hr, admins, now):
     for n, row in enumerate(rows, start=2):
         rid, eid = row["request_id"].strip(), row["employee_id"].strip()
         where, bad = f"elevations.csv:{n} {rid}", []
+        if not rid:
+            bad.append("request_id is empty")
         if counts[rid] > 1:
             bad.append(f"request_id appears {counts[rid]} times: no copy counts")
         if eid not in admins:
@@ -146,6 +150,11 @@ class Realm:
         roles, _ = self.kc.call("GET", f"/users/{user_id}/role-mappings/clients/{self.cid}")
         return {r["name"]: {"id": r["id"], "name": r["name"]} for r in roles}
 
+    def effective(self, user_id):
+        """Every admin role the user has, including through a group or a composite."""
+        roles, _ = self.kc.call("GET", f"/users/{user_id}/role-mappings/clients/{self.cid}/composite")
+        return {r["name"] for r in roles}
+
     def grant(self, user_id, names):
         self.kc.call("POST", f"/users/{user_id}/role-mappings/clients/{self.cid}", [self.role(n) for n in names])
 
@@ -195,6 +204,12 @@ def expire(kc, realm, approvals_now, quiet=False):
         if name.startswith("service-account-"):
             continue
         held = realm.held(u["id"])
+        # Admin power that comes through a group or a composite role cannot be
+        # removed here without knowing its source: report it for a person.
+        inherited = sorted(realm.effective(u["id"]) - set(held) - allowed_for(u))
+        if inherited:
+            reported += 1
+            print(f"  INHERITED {name}: {', '.join(inherited)} (through a group or composite: a person must decide)")
         if not held:
             continue
         extra = sorted(set(held) - allowed_for(u))
