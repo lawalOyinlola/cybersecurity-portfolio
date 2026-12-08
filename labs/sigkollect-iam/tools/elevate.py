@@ -85,6 +85,12 @@ def load_approvals(hr, admins, now):
     if absent:
         problems.append(f"elevations.csv: missing column(s) {', '.join(absent)}; no approval counts")
         return in_force, valid, problems
+    names = [c for c in reader.fieldnames if c]
+    if len(names) != len(set(names)):
+        # csv keeps only the last of two same-named columns: an ambiguous file
+        # grants nothing (D-124).
+        problems.append("elevations.csv: a column name appears twice; no approval counts")
+        return in_force, valid, problems
     # A request_id written twice is ambiguous: nobody can tell which window the
     # CTO approved. Every copy is invalid, as jml.py does for a repeated
     # employee_id (D-117), so the job removes the access until the file is fixed.
@@ -138,6 +144,7 @@ class Realm:
         found, _ = kc.call("GET", "/clients?clientId=realm-management")
         self.cid = found[0]["id"]
         self._roles = {}
+        self._children = {}
 
     def role(self, name):
         if name not in self._roles:
@@ -149,6 +156,13 @@ class Realm:
         """Admin roles mapped directly to a user (not via a composite or a group)."""
         roles, _ = self.kc.call("GET", f"/users/{user_id}/role-mappings/clients/{self.cid}")
         return {r["name"]: {"id": r["id"], "name": r["name"]} for r in roles}
+
+    def children(self, name):
+        """Roles inside a composite admin role (realm-admin holds all the others)."""
+        if name not in self._children:
+            roles, _ = self.kc.call("GET", f"/clients/{self.cid}/roles/{name}/composites")
+            self._children[name] = {r["name"] for r in roles or []}
+        return self._children[name]
 
     def effective(self, user_id):
         """Every admin role the user has, including through a group or a composite."""
@@ -174,8 +188,14 @@ def context(args, now):
     kc = Keycloak(BASE_URL, get_secret(args.secret_from), client_id=CLIENT_ID)
 
     def approvals_now():
-        """Approvals in force at this moment, re-read from the file (D-120)."""
-        return load_approvals(hr, admins, dt.datetime.now(dt.timezone.utc))[0]
+        """Approvals in force at this moment, with the HR file, the admin roster
+        and the approvals all read again (D-120, D-124): someone who left, or an
+        approver who changed, while the secret prompt waited does not pass."""
+        hr_now, _, _ = load_hr(HR_FILE, known_roles=catalogue_roles())
+        wanted_now, _ = load_admins(hr_now)
+        admins_now = {eid: r["admin_username"].strip() for eid, r in wanted_now.items()
+                      if desired_state(r["person"], dt.date.today())[0] == "active"}
+        return load_approvals(hr_now, admins_now, dt.datetime.now(dt.timezone.utc))[0]
     return kc, Realm(kc), in_force, valid, problems, approvals_now
 
 
@@ -203,10 +223,18 @@ def expire(kc, realm, approvals_now, quiet=False):
         name = u["username"]
         if u.get("serviceAccountClientId"):
             continue  # a client's own account, found by marker, not by name (D-123)
-        held = realm.held(u["id"])
-        # Admin power that comes through a group or a composite role cannot be
-        # removed here without knowing its source: report it for a person.
-        inherited = sorted(realm.effective(u["id"]) - set(held) - allowed_for(u))
+        try:
+            held = realm.held(u["id"])
+            # Admin power that comes through a group or a composite role cannot
+            # be removed here without knowing its source: report it for a
+            # person. Roles inside a directly held composite (realm-admin) are
+            # part of that mapping, not inherited from elsewhere (D-124).
+            expected = set(held).union(*(realm.children(h) for h in held))
+            inherited = sorted(realm.effective(u["id"]) - expected - allowed_for(u))
+        except (RuntimeError, OSError) as err:
+            failed += 1
+            print(f"  FAILED    {name}: could not read admin roles ({err}); run expire again")
+            continue
         if inherited:
             reported += 1
             print(f"  INHERITED {name}: {', '.join(inherited)} (through a group or composite: a person must decide)")
@@ -218,7 +246,7 @@ def expire(kc, realm, approvals_now, quiet=False):
         if name.startswith("adm."):
             try:
                 realm.remove(u["id"], held, extra)
-            except RuntimeError as err:
+            except (RuntimeError, OSError) as err:
                 failed += 1
                 print(f"  FAILED    {name}: could not remove {', '.join(extra)} ({err}); run expire again")
                 continue
@@ -228,7 +256,7 @@ def expire(kc, realm, approvals_now, quiet=False):
             reported += 1
             print(f"  STRAY     {name}: {', '.join(extra)} (not an adm. account: a person must decide)")
     stamp = f"{dt.datetime.now(dt.timezone.utc):%Y-%m-%d %H:%M} UTC " if quiet else ""
-    tail = f", {failed} removal(s) FAILED" if failed else ""
+    tail = f", {failed} step(s) FAILED" if failed else ""
     print(f"  {stamp}Expiry: {removed} admin account(s) cleared, {reported} other account(s) reported{tail}.")
     return removed, reported, failed
 
