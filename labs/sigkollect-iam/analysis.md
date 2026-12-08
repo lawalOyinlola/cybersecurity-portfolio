@@ -36,9 +36,11 @@ the same controls in Microsoft Entra ID.
     30-minute realm session signed the console back in. A step-up flow with a 10-minute maximum age
     fixed it.
   - Milestone 2: the low-power sync account was refused both when adding and when removing an admin
-    role, so the expiry job needs admin power; only the expiry path may read its stored secret.
+    role, so the expiry job holds realm admin. The script accepts the stored secret only for
+    `expire`, but that is a check on the command line: the secret itself can grant roles.
   - Milestone 2: with nobody watching, the job removed an elevation 12 minutes after its window
-    ended. The longest possible elevation is the 4-hour limit plus 15 minutes.
+    ended. While the job runs, a role mapping outlasts its window by at most 15 minutes; a missed
+    run leaves it longer. (A token already issued is a separate question, not tested.)
 - **The deliverable.** The [scripts](./tools/), the [Compose file](./docker-compose.yml), the
   [role catalogue](./role-catalogue.md), the [HR file](./data/hr-export.csv) and the
   [2026-Q4 review](./reviews/2026-Q4/summary.md); for milestone 2 the
@@ -237,7 +239,7 @@ the file itself, the tool that guards its actions blocked it: approvals are writ
 | Console idle test | 7 December 2026 | Shared flow: no prompt after the 10-minute limit. Step-up flow: reloads in the window passed, 13 idle minutes later the password page |
 | Attribute rule | 7 December 2026 | Employee agent permit; contractor agent with the same role deny (attribute); employee engineer deny (role) |
 
-![The EL-3 window on 7 December 2026: granted at 09:30, approved until 09:40, the 09:22 and 09:37 job runs clear nothing, and the 09:52 run removes the three roles, 12 minutes after the window. The longest possible elevation is the 4-hour limit plus 15 minutes.](./images/elevation-window.svg)
+![The EL-3 window on 7 December 2026: granted at 09:30, approved until 09:40, the 09:22 and 09:37 job runs clear nothing, and the 09:52 run removes the three roles, 12 minutes after the window. While the job runs, the longest elevation is the 4-hour limit plus 15 minutes; a missed run leaves the roles longer.](./images/elevation-window.svg)
 
 ![Three versions of the admin console's sign-in: the shared flow signed back in silently after the idle limit; a flow without the Cookie step asked on every reload; the kept step-up flow lets reloads within 600 seconds pass and asks again after.](./images/console-sign-in.svg)
 
@@ -309,8 +311,16 @@ private workspace; here it is `labs/sigkollect-iam/`.
 ```bash
 cp .env.example .env                 # replace each change-me: openssl rand -base64 24
 python3 tools/build-realm.py         # role-catalogue.md -> realm/sigkollect-realm.json
+docker compose up -d postgres        # the database first
+docker compose run --rm keycloak bootstrap-admin user   # prompts for a temporary admin
 docker compose up -d                 # first start imports the realm
 ```
+
+The Compose file sets no admin account, so no admin password sits in `.env` (D-111). The
+`bootstrap-admin user` command creates a temporary admin in the master realm; Keycloak's guide says
+the server must be stopped while it runs, which is why it runs before Keycloak starts. This order is
+written from the guide and not yet tested here. Sign in with it, create a permanent admin (the lab's
+`breakglass`), check that the permanent account works, then delete the temporary one.
 
 Then, in the admin console (<http://localhost:8080/admin/>), realm `sigkollect`, before the first
 run of any script:
@@ -336,9 +346,18 @@ every file in that folder on a first start; the playbook's "After a wipe" says h
 `employment_type` in the user profile; create the confidential client `sigkollect-elevate` with
 `realm-admin` and the `kc-admin-api` scope; build the two flows and the session limits of steps 5
 and 6; and build `customer-data-api`. Store the elevate secret in a password manager, and in the
-Keychain for the expiry job (`security add-generic-password -s sigkollect-elevate -a expire -T
-/usr/bin/security -w`). Create `logs/` before loading the launchd job (`mkdir -p logs`): its output
-goes there.
+Keychain for the expiry job. Install and check the job before you need it, including before the
+playbook's after-a-wipe steps reload it:
+
+```bash
+security add-generic-password -s sigkollect-elevate -a expire -T /usr/bin/security -w
+LAB="$PWD"                           # this folder, as an absolute path
+mkdir -p logs                        # launchd writes the log here and does not create the folder
+sed "s#__LAB_DIR__#$LAB#g" tools/launchd/com.sigkollect.elevate-expire.plist \
+  > ~/Library/LaunchAgents/com.sigkollect.elevate-expire.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sigkollect.elevate-expire.plist
+sleep 5; tail -3 logs/elevate-expire.log   # expect one "Expiry:" line from the first run
+```
 
 - [`docker-compose.yml`](./docker-compose.yml) and [`.env.example`](./.env.example): Keycloak and
   PostgreSQL, pinned by digest.
