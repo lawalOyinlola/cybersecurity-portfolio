@@ -326,7 +326,8 @@ written from the guide and not yet tested here. Sign in with it, create a perman
 Then, in the admin console (<http://localhost:8080/admin/>), realm `sigkollect`, before the first
 run of any script:
 
-1. **Declare `employee_id`** in Realm settings > User profile: an attribute that only admins can view
+1. **Declare `employee_id`** (and, for milestone 2, `employment_type` with the values `employee` and
+   `contractor`) in Realm settings > User profile: attributes that only admins can view
    and edit. Keycloak stores only the attributes its user profile declares, so without this step the
    script's `employee_id` is dropped and no account links to its HR row (D-96).
 2. **Create two confidential clients**, `sigkollect-jml` and `sigkollect-reports`, each with client
@@ -357,7 +358,7 @@ mkdir -p logs                        # launchd writes the log here and does not 
 sed "s#__LAB_DIR__#$LAB#g" tools/launchd/com.sigkollect.elevate-expire.plist \
   > ~/Library/LaunchAgents/com.sigkollect.elevate-expire.plist
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sigkollect.elevate-expire.plist
-sleep 5; tail -3 logs/elevate-expire.log   # expect one "Expiry:" line from the first run
+sleep 5; tail -3 logs/elevate-expire.log   # the newest "Expiry:" line has today's time and no "FAILED"
 ```
 
 - [`docker-compose.yml`](./docker-compose.yml) and [`.env.example`](./.env.example): Keycloak and
