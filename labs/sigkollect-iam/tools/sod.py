@@ -43,15 +43,15 @@ def load_exceptions(rules, hr, today):
     A row that fails any check is reported and ignored, never half-applied:
     an invalid exception must not open a conflict.
     """
+    valid, problems = {}, []
+    if not EXCEPTIONS_FILE.exists():
+        return valid, problems  # no exceptions: nothing to check, no owner lookup needed
     review = _review_module()
     catalogue = review.catalogue()
     # Only role owners employed today can approve: a leaver keeps no authority (D-120).
     active = {e: r for e, r in hr.items() if desired_state(r, today)[0] == "active"}
     owners = review.owner_ids(catalogue, active)  # owner title -> employee_ids holding that job
     by_id = {r["rule_id"]: r for r in rules}
-    valid, problems = {}, []
-    if not EXCEPTIONS_FILE.exists():
-        return valid, problems
     with EXCEPTIONS_FILE.open(newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         # A short row leaves cells as None: read them as empty, so the row is
@@ -79,7 +79,7 @@ def load_exceptions(rules, hr, today):
             bad.append(f"employee_id {eid!r} is not a valid row in the HR file")
         if counts[row["exception_id"]] > 1:
             bad.append(f"exception_id appears {counts[row['exception_id']]} times: no copy counts")
-        for column in ("reason", "compensating_control", "approval_ref"):
+        for column in ("exception_id", "reason", "compensating_control", "approval_ref"):
             if not row[column].strip():
                 bad.append(f"{column} is empty")
 
@@ -92,7 +92,9 @@ def load_exceptions(rules, hr, today):
             if approver != "board":
                 bad.append("a risk above the appetite needs approved_by = board (RACI row 5)")
         elif appetite == "within":
-            if rule is not None:
+            if rule is not None and not {rule["role_a"], rule["role_b"]} <= set(catalogue):
+                bad.append(f"{rule['rule_id']} names a role that is not in the catalogue: fix sod-matrix.csv")
+            elif rule is not None:
                 allowed = (owners.get(catalogue[rule["role_a"]]["owner"], set())
                            | owners.get(catalogue[rule["role_b"]]["owner"], set()))
                 if approver not in allowed:
