@@ -164,7 +164,17 @@ class Keycloak:
         return role
 
     def user_roles(self, user_id):
+        """Realm roles mapped directly to the user: the ones a DELETE can remove."""
         roles, _ = self.call("GET", f"/users/{user_id}/role-mappings/realm")
+        return roles
+
+    def effective_roles(self, user_id):
+        """Every realm role the user has, including roles inside a composite.
+
+        Used for segregation of duties: a conflicting role reached through a
+        composite is still held, even though it cannot be removed directly.
+        """
+        roles, _ = self.call("GET", f"/users/{user_id}/role-mappings/realm/composite")
         return roles
 
 
@@ -204,6 +214,10 @@ def load_hr(path, known_roles):
             seen.add(eid)
             if not EMAIL.match(row["work_email"]):
                 bad.append(f"work_email {row['work_email']!r} is not a company address")
+            elif row["work_email"].startswith(ADMIN_PREFIX):
+                # adm. is reserved for admin accounts (D-108); a daily account
+                # with that prefix would be skipped by the daily plan.
+                bad.append(f"work_email may not start with {ADMIN_PREFIX!r}: that prefix marks admin accounts")
             if row["status"] not in STATUSES:
                 bad.append(f"status {row['status']!r}")
             roles = [r for r in row["roles"].split(";") if r]
@@ -274,7 +288,10 @@ def plan(hr, users, kc, today, rejected=frozenset(), sod_rules=(), sod_exception
         out = set()
         for rule in sod_rules:
             a, b = rule["role_a"], rule["role_b"]
-            if a in want and b in want and (eid, rule["rule_id"]) not in sod_exceptions:
+            # A pair counts when the person would end up with both: asked for
+            # in the HR file, or still held after removals (a composite role
+            # cannot be removed directly).
+            if a in (want | have) and b in (want | have) and (eid, rule["rule_id"]) not in sod_exceptions:
                 missing = {a, b} - have
                 if missing:
                     out |= missing
@@ -327,14 +344,20 @@ def plan(hr, users, kc, today, rejected=frozenset(), sod_rules=(), sod_exception
             actions.append(("set attributes", eid, user, stale, "copied from the HR file"))
 
         have = {r["name"] for r in kc.user_roles(user["id"]) if ROLE_NAME.match(r["name"])}
-        add = sorted(want_roles - have - held_back(eid, have, want_roles))
         remove = sorted(have - want_roles)
-        if add:
-            actions.append(("add roles", eid, user, add, "mover or new role"))
+        # Judge conflicts on what the person will still hold after the
+        # removals, counting roles inside composites (effective roles).
+        effective = {r["name"] for r in kc.effective_roles(user["id"])}
+        remaining = (effective - set(remove)) | (have - set(remove))
+        add = sorted(want_roles - have - held_back(eid, remaining, want_roles))
         if remove:
             # Removing is the point of a mover check: without it, people keep
-            # every role they ever held (privilege creep, lab 2 R-10).
+            # every role they ever held (privilege creep, lab 2 R-10). Removals
+            # go first, so a failed run never leaves the old and new role of a
+            # conflicting pair held together.
             actions.append(("remove roles", eid, user, remove, "no longer in the HR file"))
+        if add:
+            actions.append(("add roles", eid, user, add, "mover or new role"))
         if not user["enabled"]:
             # Enable last. If a role change fails, the run stops with the
             # account still disabled, not enabled with its old roles.
@@ -413,6 +436,10 @@ def plan_admins(hr, wanted, users, kc, today):
                 actions.append(("disable", eid or name, user, None, f"admin account: {why}"))
             continue
         if not user["enabled"]:
+            wanted_eid = next((e for e, r in wanted.items() if r["admin_username"].strip() == name), None)
+            if eid != wanted_eid:
+                report.append(("Conflict", name, f"disabled and linked to {eid}, not {wanted_eid}: not enabled"))
+                continue
             actions.append(("enable", eid, user, None, "admin account: listed and the person is active"))
         daily = sorted(r["name"] for r in kc.user_roles(user["id"]) if ROLE_NAME.match(r["name"]))
         if daily:
@@ -453,14 +480,17 @@ def apply(actions, kc, role_ids):
         elif kind in ("disable", "enable"):
             # Disable, never delete: the account and its admin events stay for
             # the audit trail. Deletion comes later, after log retention.
-            user = dict(target, enabled=(kind == "enable"))
-            kc.call("PUT", f"/users/{target['id']}", user)
+            # Read the account again first: the plan's copy is from before this
+            # run, and sending it back would undo an attribute set earlier in it.
+            user, _ = kc.call("GET", f"/users/{target['id']}")
+            kc.call("PUT", f"/users/{target['id']}", dict(user, enabled=(kind == "enable")))
         elif kind == "set attributes":
             # Send the whole account back with the changed values merged in:
             # a PUT with only the new attribute would drop employee_id.
-            attrs = dict(target.get("attributes") or {})
+            user, _ = kc.call("GET", f"/users/{target['id']}")
+            attrs = dict(user.get("attributes") or {})
             attrs.update({k: [v] for k, v in (item.split("=", 1) for item in roles)})
-            kc.call("PUT", f"/users/{target['id']}", dict(target, attributes=attrs))
+            kc.call("PUT", f"/users/{target['id']}", dict(user, attributes=attrs))
         elif kind == "add roles":
             kc.call("POST", f"/users/{target['id']}/role-mappings/realm", [role_ids[r] for r in roles])
         elif kind == "remove roles":
@@ -525,7 +555,8 @@ def main():
     for kind, who, why in report:
         print(f"  {kind.upper():<9} {who}: {why}")
 
-    if args.apply and actions:
+    writes_attributes = any(kind in ("create", "set attributes") for kind, *_ in actions)
+    if args.apply and actions and writes_attributes:
         # Keycloak silently drops an attribute its user profile does not
         # declare. Stop before changing anything rather than report success.
         declared = {a["name"] for a in kc.call("GET", "/users/profile")[0]["attributes"]}
@@ -533,6 +564,7 @@ def main():
         if missing:
             sys.exit(f"Declare {', '.join(missing)} in Realm settings > User profile (admin view and "
                      "edit only) before --apply. Nothing was changed.")
+    if args.apply and actions:
         apply(actions, kc, known)
         print(f"\nApplied {len(actions)} changes. Each is in Events > Admin events, "
               "made by service-account-sigkollect-jml.")
