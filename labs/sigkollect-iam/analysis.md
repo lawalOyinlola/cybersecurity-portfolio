@@ -1,11 +1,15 @@
-# Joiners, movers and leavers for a fictional payments company: SigKollect
+# Identity and access for a fictional payments company: SigKollect
 
-The third lab in the SigKollect programme, milestone 1, puts the fictional company's identities in
+The third lab in the SigKollect programme, in two milestones. Milestone 1 puts the fictional company's identities in
 Keycloak and lets one HR file decide every account: 15 roles from job functions, 43 fictional staff,
 a joiners, movers and leavers script that runs on a least-privilege service account, a dormant and
 orphaned account report, and a quarterly access review whose removals go through the HR file. A
 role removed in the console comes back on the next run; a role removed in the HR file is gone, and
-the admin log names who did each.
+the admin log names who did each. Milestone 2 adds segregation of duties, a break-glass account,
+admin accounts with no standing rights, elevation that the CTO approves and a scheduled job ends,
+MFA for every account, a passkey step-up on the admin console, and an attribute rule that keeps
+contractors out of customer data. The [playbook](./playbook.md) sets both against how a company runs
+the same controls in Microsoft Entra ID.
 
 ## ⏱️ Two-minute view
 
@@ -15,7 +19,10 @@ the admin log names who did each.
   misuse customer data through broad access (R-11).
 - **What I built.** Keycloak 26.8.2 and PostgreSQL 18 in Docker Compose, in production mode and on
   the loopback address only; a role catalogue and an HR file; three Python scripts on the Admin REST
-  API (lifecycle, report, review); and the 2026-Q4 access review.
+  API (lifecycle, report, review); and the 2026-Q4 access review. Milestone 2 added a segregation of
+  duties check, admin accounts, a break-glass account, a just-in-time elevation script with a
+  15-minute expiry job, MFA and session policies, a step-up flow for the admin console, and one
+  attribute-based rule in Keycloak Authorization Services.
 - **The key findings.**
   - Keycloak 26.8.2, a patch release, refused every Admin API call from the custom service account
     with a 401 until the account's tokens carried the `kc-admin-api` scope.
@@ -25,9 +32,18 @@ the admin log names who did each.
     the report found it, and a person disabled it.
   - CIS Controls v8.1 safeguard 6.8 (role-based access control) is in implementation group 3, above
     the group 1 baseline lab 1 chose.
+  - Milestone 2: the admin console's 10-minute idle limit was saved and did nothing, because the
+    30-minute realm session signed the console back in. A step-up flow with a 10-minute maximum age
+    fixed it.
+  - Milestone 2: the low-power sync account was refused both when adding and when removing an admin
+    role, so the expiry job needs admin power; only the expiry path may read its stored secret.
+  - Milestone 2: with nobody watching, the job removed an elevation 12 minutes after its window
+    ended. The longest possible elevation is the 4-hour limit plus 15 minutes.
 - **The deliverable.** The [scripts](./tools/), the [Compose file](./docker-compose.yml), the
   [role catalogue](./role-catalogue.md), the [HR file](./data/hr-export.csv) and the
-  [2026-Q4 review](./reviews/2026-Q4/summary.md).
+  [2026-Q4 review](./reviews/2026-Q4/summary.md); for milestone 2 the
+  [SoD matrix](./sod-matrix.csv), the [approvals](./elevations.csv), the
+  [realm export](./realm/sigkollect-realm-export-2026-12-08.json) and the [playbook](./playbook.md).
 
 ## 📖 Context
 
@@ -45,9 +61,10 @@ This lab builds each part by hand against the Keycloak Admin REST API, so every 
 products make for you (disable or delete, when access ends, what a mover loses) is made in the
 open.
 
-Lab 3 has two milestones. This one covers the lifecycle: roles, the HR file, Keycloak, joiners,
-movers and leavers, dormant and orphaned accounts, and the access review. Milestone 2 covers
-segregation of duties, privileged access, MFA and session policies.
+Lab 3 has two milestones. Milestone 1 covers the lifecycle: roles, the HR file, Keycloak, joiners,
+movers and leavers, dormant and orphaned accounts, and the access review. Milestone 2, after the
+milestone 1 sections below, covers segregation of duties, privileged access, MFA and session
+policies, and an attribute-based rule.
 
 <p align="center"><img src="./images/cover.png" alt="The jml.py apply run on 2 December 2026 (a mover gains ROLE-COMPLIANCE and loses ROLE-OPS-LEAD, a leaver is disabled, one HR row is flagged and one orphan reported, three changes made by the service account), with Keycloak's admin events below it: a role mapping DELETE by the service account and a user UPDATE by the bootstrap admin." width="720"></p>
 
@@ -164,12 +181,94 @@ access review that produces removals rather than signatures. It feeds milestone 
 check for the four role pairs, privileged access with break-glass and time-limited elevation, and
 MFA.
 
+## 🔐 Milestone 2: privileged access, MFA and the attribute rule
+
+<p align="center"><img src="./images/milestone-2-cover.png" alt="Grace Etim's admin console under an approved elevation, showing only Users, Groups and Events, with the expiry job's log over its lower right corner: runs at 09:07, 09:22 and 09:37 clear nothing, then REMOVED adm.grace.etim: manage-users, view-events, view-users (no approval in force), and the 09:52 run reports 1 admin account cleared." width="720"></p>
+
+### Action
+
+The same way of working as milestone 1: an AI assistant set out the options and wrote the scripts;
+I made every decision (D-104 to D-117), wrote the conflict reasons and the HR rows, did the console
+work, ran every command and wrote every approval. When the assistant tried to add an approval to
+the file itself, the tool that guards its actions blocked it: approvals are written by the approver.
+
+1. **Segregation of duties.** [`sod-matrix.csv`](./sod-matrix.csv) holds three pairs Keycloak can
+   see (payout request with payout approval, IT admin with HR admin, IT admin with security) and one
+   enforced in GitHub. `jml.py` withholds the role that would complete a pair (preventive);
+   [`tools/sod-check.py`](./tools/sod-check.py) lists pairs already held and exits 1 (detective). An
+   exception in [`sod-exceptions.csv`](./sod-exceptions.csv) is a risk acceptance: a role owner within
+   the appetite, the board above it, never self-approved, at most 90 days.
+2. **Break-glass.** One master-realm account for server administration, its password in a separate
+   vault (it started in `.env` and was moved), and the master realm's event log switched on. The
+   bootstrap admin was deleted after the rest was tested, and its variables removed from the Compose
+   file.
+3. **Admin accounts.** [`admin-accounts.csv`](./admin-accounts.csv) lists the two IT admins. `jml.py`
+   creates each `adm.` account linked to the person's employee ID, with no role, no password, and
+   required password and authenticator set-up; it disables it with the person.
+4. **Just-in-time elevation.** [`elevations.csv`](./elevations.csv) holds the CTO's approvals: who,
+   a profile (`users` or `realm`), why, a reference and a window of at most 4 hours.
+   [`tools/elevate.py`](./tools/elevate.py) checks every row, grants inside the window and removes
+   outside it; admin roles on other accounts are reported, not removed. A launchd job
+   ([template](./tools/launchd/com.sigkollect.elevate-expire.plist)) runs the expiry every 15
+   minutes with the secret from the macOS Keychain; `grant` refuses the Keychain. A repeated
+   request ID grants nothing (D-117).
+5. **MFA and sessions.** A copy of the browser flow with the second factor required for every
+   account; 30 idle minutes and 8 hours at most for a sign-in.
+6. **Admin console step-up.** Its own flow, set as an override on `security-admin-console`: the
+   Cookie step, then level 1 (password) and level 2 (a passkey), each valid for 600 seconds; level 2
+   as the client's default and minimum. Client sessions: 10 idle minutes, 1 hour at most.
+7. **Attribute rule.** `jml.py` copies `employment_type` from HR onto each account (admin-only, in
+   the user profile). The client `customer-data-api` holds a role policy and a regex policy on the
+   token's `employment_type`, joined by one unanimous permission; the default allow-all resource,
+   policy and permission were deleted.
+
+### Result
+
+| Test | Date | Result |
+|---|---|---|
+| SoD on a scratch copy | 3 December 2026 | A joiner asking for IT admin and HR admin got neither; a valid 14-day exception let the payout pair through; six invalid exceptions ignored with reasons; live check: no conflicts |
+| Admin accounts | 4 December 2026 | Two `adm.` accounts; first sign-in asked for an authenticator, then a password; the console refused them without an elevation |
+| EL-2, granted by hand | 5 December 2026 | Grace's console went from refused to Users, Groups and Events only |
+| EL-3, nobody watching | 7 December 2026 | Window 09:30 to 09:40; the 09:37 run kept the roles, the 09:52 run removed them |
+| MFA for all | 7 December 2026 | A staff account with no authenticator was stopped at set-up until it enrolled |
+| Console idle test | 7 December 2026 | Shared flow: no prompt after the 10-minute limit. Step-up flow: reloads in the window passed, 13 idle minutes later the password page |
+| Attribute rule | 7 December 2026 | Employee agent permit; contractor agent with the same role deny (attribute); employee engineer deny (role) |
+
+![The EL-3 window on 7 December 2026: granted at 09:30, approved until 09:40, the 09:22 and 09:37 job runs clear nothing, and the 09:52 run removes the three roles, 12 minutes after the window. The longest possible elevation is the 4-hour limit plus 15 minutes.](./images/elevation-window.svg)
+
+![Three versions of the admin console's sign-in: the shared flow signed back in silently after the idle limit; a flow without the Cookie step asked on every reload; the kept step-up flow lets reloads within 600 seconds pass and asks again after.](./images/console-sign-in.svg)
+
+### What I got wrong and fixed
+
+- **My first approval had the wrong time zone.** A `+01:00` window on a Mac set to UTC had already
+  ended, and the script refused it.
+- **The admin account's last name "Nnaji (admin)" was refused** by Keycloak's person-name check;
+  the account now keeps the person's own name.
+- **The first console fix was too strict.** Without the Cookie step every reload asked for the
+  password and code; the step-up flow asks only after 10 minutes.
+- **A spreadsheet save rewrote every date** in the HR file. The sync rejected the rows; the dates
+  went back and the diff showed one new row.
+- **An approval was used for a task it did not name** (a user profile change under the passkey
+  elevation). Valid by the clock, recorded as an audit finding.
+- **The grant command ran twice** and wrote two copies of one approval; `elevate.py` now refuses
+  both until the file is fixed.
+
+### What milestone 2 demonstrates
+
+Privileged access as a control with an end: no standing admin rights, approval by a named owner,
+a window, and removal that happens with nobody present, with the worst case stated. Segregation of
+duties enforced where access is granted and detected where it already exists. Authentication
+controls tested by their behaviour, not their settings, including a session limit that only worked
+after the sign-in flow changed. And attribute-based access on top of roles, where one fact from HR
+separates two people in the same job.
+
 ## ⚠️ Limits
 
 - SigKollect, its people and its HR data are invented. Nothing here is client work.
 - Keycloak serves plain HTTP on 127.0.0.1 only. A real deployment terminates TLS.
-- The bootstrap admin is still in use, "Full scope allowed" is on for `sigkollect-jml`, new users get
-  the default roles including `offline_access`, and nobody has MFA. Milestone 2 covers these.
+- "Full scope allowed" is on for `sigkollect-jml`, and new users get the default roles, including
+  `offline_access`. (The bootstrap admin and the missing MFA from milestone 1 are fixed in
+  milestone 2.)
 - Events never expire, which keeps the dormant check honest and lets storage grow without limit.
 - Whether a disabled user's existing sessions and tokens end at once was not tested.
 - The JML script compares `ROLE-*` realm roles and the enabled state only. A realm role outside that
@@ -178,8 +277,16 @@ MFA.
 - No SigKollect application reads the roles, so the catalogue's access levels are a design, not an
   enforced control. The HR file is a CSV, not an HR system, and nothing runs the script on a
   schedule.
-- The milestone 2 conflict check does not exist yet; the review found the request-and-approve pair
-  by reading, not by rule.
+- Elevation approvals are rows in a CSV: nothing proves the CTO wrote them. The expiry job runs on a
+  laptop and does not run while it sleeps, and the realm admin secret it uses sits in that laptop's
+  Keychain.
+- Whether a token issued before a role is removed keeps working until it expires (5 minutes here)
+  was not tested.
+- Only one admin has registered a passkey, and the WebAuthn policy does not require user
+  verification.
+- `customer-data-api` makes decisions, but no application asks it for one; Keycloak is the decision
+  point only. The break-glass account has no scheduled test and no sign-in alert yet.
+- The realm export keeps the flows, limits and clients, but no people, credentials or passkeys.
 
 ## 📂 Source materials
 
@@ -209,6 +316,15 @@ run of any script:
 
 Then run `python3 tools/jml.py` (dry run) and `python3 tools/jml.py --apply`.
 
+For milestone 2, the console steps are in order in the decision log (D-107 to D-116) and their
+result is in [`realm/sigkollect-realm-export-2026-12-08.json`](./realm/sigkollect-realm-export-2026-12-08.json),
+a partial export with secrets masked. In short: create `breakglass` in the master realm; declare
+`employment_type` in the user profile; create the confidential client `sigkollect-elevate` with
+`realm-admin` and the `kc-admin-api` scope; build the two flows and the session limits of steps 5
+and 6; and build `customer-data-api`. Store the elevate secret in a password manager, and in the
+Keychain only for the expiry job (`security add-generic-password -s sigkollect-elevate -a expire -T
+/usr/bin/security -w`).
+
 - [`docker-compose.yml`](./docker-compose.yml) and [`.env.example`](./.env.example): Keycloak and
   PostgreSQL, pinned by digest.
 - [`role-catalogue.md`](./role-catalogue.md) and [`hr-columns.md`](./hr-columns.md): the roles and
@@ -220,6 +336,12 @@ Then run `python3 tools/jml.py` (dry run) and `python3 tools/jml.py --apply`.
 - [`tools/jml.py`](./tools/jml.py), [`tools/access-report.py`](./tools/access-report.py) and
   [`tools/access-review.py`](./tools/access-review.py): Python 3, standard library only.
 - [`reviews/2026-Q4/`](./reviews/2026-Q4/): the nine filled sheets, the manifest and the summary.
+- Milestone 2: [`tools/sod.py`](./tools/sod.py), [`tools/sod-check.py`](./tools/sod-check.py),
+  [`tools/elevate.py`](./tools/elevate.py), the [launchd template](./tools/launchd/), and the
+  [SoD matrix](./sod-matrix.csv), [exceptions](./sod-exceptions.csv),
+  [admin accounts](./admin-accounts.csv) and [approvals](./elevations.csv) files.
+- [`playbook.md`](./playbook.md): the lab set against Microsoft Entra ID, who approves what, do's and
+  don'ts, and the lessons.
 - [`CLAUDE.md`](./CLAUDE.md): the learning-mode rules I set for the AI assistant across this
   programme.
 
