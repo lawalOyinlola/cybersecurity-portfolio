@@ -102,8 +102,9 @@ flowchart TD
 - **Segregation of duties.** No one person can complete a sensitive process alone, such as
   requesting and approving a bank detail change. Block it where access is granted, and detect it
   where access already exists.
-- **Just-in-time access.** Privilege exists only inside an approved window. A stolen admin account
-  outside that window has nothing to use.
+- **Just-in-time access.** Privilege is granted for an approved window and taken away after it. In
+  the lab the removal comes at the expiry job's next run, up to 15 minutes later, or later still if
+  the laptop slept through it. A stolen admin account outside that time has nothing to use.
 - **Deny by default.** No rule means no access. Keycloak's new authorization client allowed
   everything until its default permission was deleted.
 - **Defence in depth on sign-in.** MFA for all, phishing-resistant MFA and a shorter re-prompt for
@@ -173,7 +174,7 @@ flowchart TD
 
 ## After a wipe
 
-The lab's README runs the set-up. A wipe (`docker compose down -v`) loses what the realm import
+The Source materials section of [analysis.md](./analysis.md) runs the set-up. A wipe (`docker compose down -v`) loses what the realm import
 file does not hold, so after a fresh start:
 
 1. **Before the first start**, choose the realm source. `realm/` must hold one file only, because
@@ -183,8 +184,11 @@ file does not hold, so after a fresh start:
    console steps by hand, or replace it with `exports/sigkollect-realm-export-2026-12-08.json`,
    which holds the flows, session limits, user profile and clients. The export has no client
    secrets, so Keycloak generates new ones on import. Not yet tested here.
-2. Create a temporary admin with `kc.sh bootstrap-admin user` (server stopped), recreate
-   `breakglass`, and delete the temporary admin.
+2. Create a temporary admin with Keycloak stopped: `docker compose up -d postgres`, then
+   `docker compose run --rm keycloak bootstrap-admin user`, which uses the Compose file's database
+   settings and prompts for the account. Start Keycloak (`docker compose up -d`), recreate
+   `breakglass`, check that it signs in, and delete the temporary admin. Written from Keycloak's
+   guide; not yet tested here.
 3. In the master realm, turn on user and admin events again, and sign in once as `breakglass` to
    check that the sign-in is recorded.
 4. Check the `sigkollect` realm against the export: the browser flow is `sigkollect browser`, SSO
