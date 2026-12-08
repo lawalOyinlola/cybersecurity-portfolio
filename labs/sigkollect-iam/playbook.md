@@ -157,7 +157,9 @@ The lab's README runs the set-up. A wipe (`docker compose down -v`) loses what t
 file does not hold, so after a fresh start:
 
 1. **Before the first start**, choose the realm source. `realm/` must hold one file only, because
-   Keycloak imports every file in it. Either keep the generated `sigkollect-realm.json` and redo the
+   Keycloak imports every file in it. The import runs only when the realm does not exist yet, which
+   is the case after a wipe; on a running realm it is skipped, and the flows, session limits and user
+   profile have to be set by hand instead. Either keep the generated `sigkollect-realm.json` and redo the
    console steps by hand, or replace it with `exports/sigkollect-realm-export-2026-12-08.json`,
    which holds the flows, session limits, user profile and clients. The export has no client
    secrets, so Keycloak generates new ones on import. Not yet tested here.
@@ -166,10 +168,8 @@ file does not hold, so after a fresh start:
 3. In the master realm, turn on user and admin events again, and sign in once as `breakglass` to
    check that the sign-in is recorded.
 4. Check the `sigkollect` realm against the export: the browser flow is `sigkollect browser`, SSO
-   Session Max is 8 hours, and `security-admin-console` uses `sigkollect admin step-up`. The export
-   predates two later fixes (D-121), so apply them: turn off direct access grants on `admin-cli`,
-   and move the `employment_type` mapper into an `employment-type` client scope added to each
-   staff-facing client.
+   Session Max is 8 hours, `security-admin-console` uses `sigkollect admin step-up`, `admin-cli`
+   has direct access grants off, and the staff-facing clients carry the `employment-type` scope.
 5. Copy each client's new secret into `.env`, Bitwarden and the Keychain item.
 6. Run `jml.py --apply` to recreate the accounts. Everyone enrols MFA again, and admins register
    passkeys again.
