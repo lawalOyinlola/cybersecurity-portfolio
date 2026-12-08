@@ -9,3 +9,4 @@ EL-7,SK-0006,realm,Put the passkey into the admin console sign-in (D-115),SK-000
 EL-8,SK-0006,realm,Build the customer-data-api client (D-116) and fix the firstName display name typo,SK-0002,Approved by the CTO on 2026-12-07 for D-116,2026-12-07T16:27+00:00,2026-12-07T17:27+00:00
 EL-9,SK-0006,realm,Export the realm configuration before the milestone 2 write-up (D-118),SK-0002,Approved by the CTO on 2026-12-08 for D-118,2026-12-08T09:25+00:00,2026-12-08T09:55+00:00
 EL-10,SK-0006,realm,Close admin-cli password grants and move the employment_type mapper (D-121),SK-0002,Approved by the CTO on 2026-12-08 for D-121,2026-12-08T11:42+00:00,2026-12-08T12:42+00:00
+EL-11,SK-0006,realm,Re-export the realm after the D-121 fixes (D-122),SK-0002,Approved by the CTO on 2026-12-08 for D-122,2026-12-08T12:26+00:00,2026-12-08T12:56+00:00
