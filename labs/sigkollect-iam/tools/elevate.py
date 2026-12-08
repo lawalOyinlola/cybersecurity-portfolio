@@ -13,9 +13,10 @@ and when the window ends the role is taken away.
 
 It signs in as the sigkollect-elevate client, which holds realm-admin: the only
 account here that can change admin roles (the D-110 test). Its secret is typed
-from Bitwarden. Only `expire` may read it from the macOS Keychain, so an
-unattended job can take power away but never hand it out. Standard library only.
-Run from lab3-iam/.
+from Bitwarden. Only `expire` may read it from the macOS Keychain. That rule is
+in this script, not in Keycloak: the Keychain item is readable by anything that
+runs /usr/bin/security as this macOS user, and the secret itself holds
+realm-admin (D-120). Standard library only. Run from lab3-iam/.
 """
 import argparse
 import csv
@@ -73,7 +74,15 @@ def load_approvals(hr, admins, now):
     if not APPROVALS_FILE.exists():
         return in_force, valid, problems
     with APPROVALS_FILE.open(newline="", encoding="utf-8") as f:
-        rows = list(csv.DictReader(f))
+        # A short row leaves cells as None; treat a missing cell as empty so the
+        # row is reported, not a crash that stops the expiry job.
+        reader = csv.DictReader(f)
+        rows = [{k: (v or "").strip() for k, v in r.items() if k} for r in reader]
+    needed = ["request_id", "employee_id", "profile", "reason", "approved_by", "approval_ref", "starts", "ends"]
+    absent = [c for c in needed if c not in (reader.fieldnames or [])]
+    if absent:
+        problems.append(f"elevations.csv: missing column(s) {', '.join(absent)}; no approval counts")
+        return in_force, valid, problems
     # A request_id written twice is ambiguous: nobody can tell which window the
     # CTO approved. Every copy is invalid, as jml.py does for a repeated
     # employee_id (D-117), so the job removes the access until the file is fixed.
@@ -110,7 +119,7 @@ def load_approvals(hr, admins, now):
         if bad:
             problems += [f"{where}: {b}" for b in bad]
             continue
-        row = {**row, "start": start, "end": end, "admin_username": admins[eid]}
+        row = {**row, "start": start, "end": end, "admin_username": admins[eid], "employee_id": eid}
         valid[rid] = row
         if start <= now < end:
             in_force[rid] = row
@@ -148,42 +157,65 @@ def context(args, now):
     check_base_url(BASE_URL)
     hr, _, _ = load_hr(HR_FILE, known_roles=catalogue_roles())
     wanted, _ = load_admins(hr)
+    # HR dates are calendar days in local time, as in jml.py; approval windows
+    # stay offset-aware and are compared as instants.
     admins = {eid: r["admin_username"].strip() for eid, r in wanted.items()
-              if desired_state(r["person"], now.date())[0] == "active"}
+              if desired_state(r["person"], dt.date.today())[0] == "active"}
     in_force, valid, problems = load_approvals(hr, admins, now)
     kc = Keycloak(BASE_URL, get_secret(args.secret_from), client_id=CLIENT_ID)
-    return kc, Realm(kc), in_force, valid, problems
+
+    def approvals_now():
+        """Approvals in force at this moment, re-read from the file (D-120)."""
+        return load_approvals(hr, admins, dt.datetime.now(dt.timezone.utc))[0]
+    return kc, Realm(kc), in_force, valid, problems, approvals_now
 
 
-def expire(kc, realm, in_force, quiet=False):
+def expire(kc, realm, approvals_now, quiet=False):
     """Take away every admin role that no approval in force allows (D-111).
 
     On adm. accounts the roles are removed, including any given by hand in the
     console. On anyone else's account they are reported: the script did not
-    grant them. Service accounts are left alone.
+    grant them. Service accounts are left alone. An approval counts only for
+    the account it names, by username and by employee_id (D-120). Approvals are
+    read again just before each removal, so a grant made while this run was
+    scanning is not undone. A removal that fails is reported, the scan goes on,
+    and the run ends with exit code 1.
     """
-    allowed = {}
-    for row in in_force.values():
-        allowed.setdefault(row["admin_username"], set()).update(PROFILES[row["profile"].strip()])
-    removed, reported = 0, 0
+    def allowed_for(user):
+        eid = (user.get("attributes") or {}).get("employee_id", [None])[0]
+        names = set()
+        for row in approvals_now().values():
+            if row["admin_username"] == user["username"] and row["employee_id"] == eid:
+                names.update(PROFILES[row["profile"]])
+        return names
+
+    removed, reported, failed = 0, 0, 0
     for u in kc.users():
         name = u["username"]
         if name.startswith("service-account-"):
             continue
         held = realm.held(u["id"])
-        extra = sorted(set(held) - allowed.get(name, set()))
+        if not held:
+            continue
+        extra = sorted(set(held) - allowed_for(u))
         if not extra:
             continue
         if name.startswith("adm."):
-            realm.remove(u["id"], held, extra)
+            try:
+                realm.remove(u["id"], held, extra)
+            except RuntimeError as err:
+                failed += 1
+                print(f"  FAILED    {name}: could not remove {', '.join(extra)} ({err}); run expire again")
+                continue
             removed += 1
             print(f"  REMOVED   {name}: {', '.join(extra)} (no approval in force)")
         else:
             reported += 1
             print(f"  STRAY     {name}: {', '.join(extra)} (not an adm. account: a person must decide)")
     stamp = f"{dt.datetime.now(dt.timezone.utc):%Y-%m-%d %H:%M} UTC " if quiet else ""
-    print(f"  {stamp}Expiry: {removed} admin account(s) cleared, {reported} other account(s) reported.")
-    return removed, reported
+    tail = f", {failed} removal(s) FAILED" if failed else ""
+    print(f"  {stamp}Expiry: {removed} admin account(s) cleared, {reported} other account(s) reported{tail}.")
+    return removed, reported, failed
 
 
 def main():
@@ -194,24 +226,32 @@ def main():
     args = parser.parse_args()
     if args.secret_from == "keychain" and args.step != "expire":
         # The Keychain copy exists so a job can take power away unattended.
-        # Handing power out always needs a person typing the secret.
+        # This script grants only with a typed secret. The stored secret could
+        # still grant if read some other way: a convention, not a boundary (D-120).
         sys.exit("--secret-from keychain is allowed for expire only")
     now = dt.datetime.now(dt.timezone.utc)
-    kc, realm, in_force, valid, problems = context(args, now)
+    kc, realm, in_force, valid, problems, approvals_now = context(args, now)
     for p in problems:
         print(f"  APPROVAL IGNORED  {p}")
 
     if args.step == "expire":
-        expire(kc, realm, in_force, quiet=args.secret_from == "keychain")
-        return
+        _, _, failed = expire(kc, realm, approvals_now, quiet=args.secret_from == "keychain")
+        sys.exit(1 if failed else 0)
 
     # Every manual run clears expired elevations first.
-    expire(kc, realm, in_force)
+    expire(kc, realm, approvals_now)
 
     if args.step == "status":
         print(f"\nApprovals in force at {now:%Y-%m-%d %H:%M} UTC: {len(in_force)}")
         for rid, r in sorted(in_force.items()):
             print(f"  {rid}  {r['admin_username']}  {r['profile']}  until {r['end']:%Y-%m-%d %H:%M %z}")
+        # What Keycloak holds, shown apart from what the file approves (D-120).
+        holders = [(u["username"], sorted(realm.held(u["id"]))) for u in kc.users()
+                   if not u["username"].startswith("service-account-")]
+        holders = [(n, roles) for n, roles in holders if roles]
+        print(f"\nAccounts holding admin roles now: {len(holders)}")
+        for n, roles in holders:
+            print(f"  {n}  {', '.join(roles)}")
         return
 
     row = in_force.get(args.request_id or "")
@@ -221,8 +261,15 @@ def main():
     user = [u for u in kc.users() if u["username"] == row["admin_username"]]
     if not user or not user[0]["enabled"]:
         sys.exit(f"{row['admin_username']} does not exist or is disabled; nothing granted")
-    names = PROFILES[row["profile"].strip()]
+    linked = (user[0].get("attributes") or {}).get("employee_id", [None])[0]
+    if linked != row["employee_id"]:
+        sys.exit(f"{row['admin_username']} is linked to {linked}, not {row['employee_id']}; nothing granted")
+    names = PROFILES[row["profile"]]
     missing = [n for n in names if n not in realm.held(user[0]["id"])]
+    # The secret prompt can take a while: check the window again at the moment
+    # of the write, not only when the file was read (D-120).
+    if args.request_id not in approvals_now():
+        sys.exit(f"{args.request_id}: its window ended before the grant; nothing granted")
     if missing:
         realm.grant(user[0]["id"], missing)
     print(f"\n  GRANTED   {row['admin_username']}: {', '.join(names)} under {args.request_id}, "
