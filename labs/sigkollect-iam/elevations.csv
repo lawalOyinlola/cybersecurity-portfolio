@@ -1,0 +1,10 @@
+request_id,employee_id,profile,reason,approved_by,approval_ref,starts,ends
+EL-1,SK-0022,users,Lab test: check elevation for account work,SK-0002,Lab test approved by the CTO on 2026-12-05,2026-12-05T10:00+01:00,2026-12-05T11:00+01:00
+EL-2,SK-0022,users,Lab test: check elevation for account work,SK-0002,Lab test approved by the CTO on 2026-12-05,2026-12-05T17:35+00:00,2026-12-05T18:35+00:00
+EL-3,SK-0022,users,Lab test: check the job removes access unattended,SK-0002,Lab test approved by the CTO on 2026-12-07,2026-12-07T09:30+00:00,2026-12-07T09:40+00:00
+EL-4,SK-0006,realm,Set the MFA flow and session limits (D-112),SK-0002,Approved by the CTO on 2026-12-07 for D-112,2026-12-07T10:31+00:00,2026-12-07T11:31+00:00
+EL-5,SK-0006,realm,Finish the session limits (D-112 part B),SK-0002,Approved by the CTO on 2026-12-07 for D-112,2026-12-07T12:06+00:00,2026-12-07T13:06+00:00
+EL-6,SK-0006,realm,Set the admin console flow override and test it (D-113),SK-0002,Approved by the CTO on 2026-12-07 for D-113,2026-12-07T13:08+00:00,2026-12-07T14:08+00:00
+EL-7,SK-0006,realm,Put the passkey into the admin console sign-in (D-115),SK-0002,Approved by the CTO on 2026-12-07 for D-115,2026-12-07T14:44+00:00,2026-12-07T15:44+00:00
+EL-8,SK-0006,realm,Build the customer-data-api client (D-116) and fix the firstName display name typo,SK-0002,Approved by the CTO on 2026-12-07 for D-116,2026-12-07T16:27+00:00,2026-12-07T17:27+00:00
+EL-9,SK-0006,realm,Export the realm configuration before the milestone 2 write-up (D-118),SK-0002,Approved by the CTO on 2026-12-08 for D-118,2026-12-08T09:25+00:00,2026-12-08T09:55+00:00
