@@ -63,6 +63,10 @@ def load_exceptions(rules, hr, today):
     if absent:
         problems.append(f"sod-exceptions.csv: missing column(s) {', '.join(absent)}; no exception counts")
         return valid, problems
+    names = [c for c in reader.fieldnames if c]
+    if len(names) != len(set(names)):
+        problems.append("sod-exceptions.csv: a column name appears twice; no exception counts")
+        return valid, problems
     # An exception_id written twice is ambiguous: every copy is ignored, as for
     # a repeated approval in elevations.csv (D-117, D-120).
     counts = {}
