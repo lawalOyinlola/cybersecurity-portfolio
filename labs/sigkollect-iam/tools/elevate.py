@@ -201,8 +201,8 @@ def expire(kc, realm, approvals_now, quiet=False):
     removed, reported, failed = 0, 0, 0
     for u in kc.users():
         name = u["username"]
-        if name.startswith("service-account-"):
-            continue
+        if u.get("serviceAccountClientId"):
+            continue  # a client's own account, found by marker, not by name (D-123)
         held = realm.held(u["id"])
         # Admin power that comes through a group or a composite role cannot be
         # removed here without knowing its source: report it for a person.
@@ -253,8 +253,9 @@ def main():
         _, _, failed = expire(kc, realm, approvals_now, quiet=args.secret_from == "keychain")
         sys.exit(1 if failed else 0)
 
-    # Every manual run clears expired elevations first.
-    expire(kc, realm, approvals_now)
+    # Every manual run clears expired elevations first. A failed removal makes
+    # the whole run end with exit code 1, whatever else it did (D-123).
+    _, _, expiry_failed = expire(kc, realm, approvals_now)
 
     if args.step == "status":
         print(f"\nApprovals in force at {now:%Y-%m-%d %H:%M} UTC: {len(in_force)}")
@@ -262,12 +263,12 @@ def main():
             print(f"  {rid}  {r['admin_username']}  {r['profile']}  until {r['end']:%Y-%m-%d %H:%M %z}")
         # What Keycloak holds, shown apart from what the file approves (D-120).
         holders = [(u["username"], sorted(realm.held(u["id"]))) for u in kc.users()
-                   if not u["username"].startswith("service-account-")]
+                   if not u.get("serviceAccountClientId")]
         holders = [(n, roles) for n, roles in holders if roles]
         print(f"\nAccounts holding admin roles now: {len(holders)}")
         for n, roles in holders:
             print(f"  {n}  {', '.join(roles)}")
-        return
+        sys.exit(1 if expiry_failed else 0)
 
     row = in_force.get(args.request_id or "")
     if row is None:
@@ -283,12 +284,18 @@ def main():
     missing = [n for n in names if n not in realm.held(user[0]["id"])]
     # The secret prompt can take a while: check the window again at the moment
     # of the write, not only when the file was read (D-120).
-    if args.request_id not in approvals_now():
+    # Read the row again and compare it with the one checked above, in case the
+    # file was edited while the prompt waited: same person, profile and window.
+    fresh = approvals_now().get(args.request_id)
+    if fresh is None:
         sys.exit(f"{args.request_id}: its window ended before the grant; nothing granted")
+    if any(fresh[k] != row[k] for k in ("employee_id", "admin_username", "profile", "start", "end")):
+        sys.exit(f"{args.request_id} changed in elevations.csv while waiting; nothing granted, run grant again")
     if missing:
         realm.grant(user[0]["id"], missing)
     print(f"\n  GRANTED   {row['admin_username']}: {', '.join(names)} under {args.request_id}, "
           f"until {row['end']:%Y-%m-%d %H:%M %z}. Logged as service-account-{CLIENT_ID}.")
+    sys.exit(1 if expiry_failed else 0)
 
 
 if __name__ == "__main__":
