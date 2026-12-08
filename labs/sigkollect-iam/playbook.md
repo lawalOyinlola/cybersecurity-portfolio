@@ -3,8 +3,9 @@
 This playbook takes what the SigKollect identity lab built by hand in Keycloak and sets it against
 how a company runs the same controls with Microsoft Entra ID. It covers who approves what, the
 do's and don'ts, the principles behind them, and the lessons the lab taught. The lab itself is in
-[analysis.md](./analysis.md) and the two lab pages on
-[lawaloyinlola.com](https://lawaloyinlola.com/security/labs/sigkollect-joiners-movers-leavers).
+[analysis.md](./analysis.md) and on two lab pages:
+[joiners, movers and leavers](https://lawaloyinlola.com/security/labs/sigkollect-joiners-movers-leavers)
+and [privileged access and MFA](https://lawaloyinlola.com/security/labs/sigkollect-privileged-access).
 
 SigKollect is a fictional payments company. The Entra statements below come from Microsoft Learn,
 read on 8 December 2026; the sources are listed at the end. Licences change, so check the current
