@@ -88,12 +88,14 @@ and the reason for each.
 - Write approvals in the approver's name, for one stated task.
 - Treat a segregation of duties exception as a risk acceptance with an end date.
 - Make a new policy engine deny by default, and check what it does when no rule matches.
+- Switch off password grants on every client that does not need them, built-in ones included.
 
 **Don't**
 
 - Don't run daily admin work as the bootstrap or server admin.
 - Don't trust a setting because the console shows it saved; test the behaviour.
-- Don't let a scheduled job read a secret that can grant access; let it only remove.
+- Don't give an unattended job a secret that can grant access. If it must hold one, as the expiry
+  job here does, say plainly that the limit is in the script, not in the server.
 - Don't put a password and its second factor in the same vault.
 - Don't let users edit the attributes your access rules read.
 - Don't keep two copies of one approval; an ambiguous approval should grant nothing.
@@ -125,11 +127,14 @@ and the reason for each.
    and an idle console still signed back in, because the 30-minute realm session re-issued it
    through the Cookie step. Only a step-up flow with a maximum age closed it.
 2. **Removing a privilege needs as much power as granting it.** The everyday sync account was
-   refused both ways, so the expiry job needs admin power, and the design had to limit what that
-   job can do instead.
+   refused both ways, so the expiry job holds realm admin. The script lets only `expire` read the
+   stored secret, but that is a rule in the script, not in Keycloak: anything that runs as the same
+   macOS user can read the Keychain item and call the Admin API with full power. A real boundary
+   needs a separately scoped identity, or a service that only ever removes.
 3. **An end time is only real if something enforces it.** The scheduled job removed rights
    12 minutes after a window ended, with nobody present. The worst case is the window plus the
-   schedule interval, and that is the honest answer to an auditor.
+   schedule interval, and only while the job runs: if the laptop sleeps through the end of a
+   window, the rights stay until its next run. That is the honest answer to an auditor.
 4. **The first fix can be too strict.** Removing the Cookie step made the console ask on every
    reload, which teaches admins to avoid reloading. The kept fix asks only after 10 minutes.
 5. **Validation protects you from your own tools.** A spreadsheet save rewrote every date in the HR
@@ -140,20 +145,35 @@ and the reason for each.
    valid by the clock and still an audit finding.
 8. **Where a factor is stored is part of the control.** The passkey went to Apple Passwords and the
    password stayed in Bitwarden, so one opened vault does not give both factors.
+9. **Built-in clients are part of the attack surface.** Keycloak's `admin-cli` accepted passwords
+   directly, through a flow that asks for a code only from enrolled users, which went around the
+   MFA rule and the admin step-up. A code review found it; switching it off closed both.
+10. **Put a claim where every caller gets it.** A mapper on one client made the tests pass and
+    would have failed every real staff app.
 
 ## After a wipe
 
 The lab's README runs the set-up. A wipe (`docker compose down -v`) loses what the realm import
 file does not hold, so after a fresh start:
 
-1. Create a temporary admin with `kc.sh bootstrap-admin user` (server stopped), then recreate
-   `breakglass` and delete the temporary admin.
-2. Import or re-apply `realm/sigkollect-realm-export-2026-12-08.json` for the flows, session limits,
-   user profile and clients. Client secrets in it are masked: set new ones and update `.env`,
-   Bitwarden and the Keychain item.
-3. Run `jml.py --apply` to recreate the accounts. Everyone enrols MFA again, and admins register
+1. **Before the first start**, choose the realm source. `realm/` must hold one file only, because
+   Keycloak imports every file in it. Either keep the generated `sigkollect-realm.json` and redo the
+   console steps by hand, or replace it with `exports/sigkollect-realm-export-2026-12-08.json`,
+   which holds the flows, session limits, user profile and clients. The export has no client
+   secrets, so Keycloak generates new ones on import. Not yet tested here.
+2. Create a temporary admin with `kc.sh bootstrap-admin user` (server stopped), recreate
+   `breakglass`, and delete the temporary admin.
+3. In the master realm, turn on user and admin events again, and sign in once as `breakglass` to
+   check that the sign-in is recorded.
+4. Check the `sigkollect` realm against the export: the browser flow is `sigkollect browser`, SSO
+   Session Max is 8 hours, and `security-admin-console` uses `sigkollect admin step-up`. The export
+   predates two later fixes (D-121), so apply them: turn off direct access grants on `admin-cli`,
+   and move the `employment_type` mapper into an `employment-type` client scope added to each
+   staff-facing client.
+5. Copy each client's new secret into `.env`, Bitwarden and the Keychain item.
+6. Run `jml.py --apply` to recreate the accounts. Everyone enrols MFA again, and admins register
    passkeys again.
-4. Reload the launchd expiry job and check its log.
+7. Create the `logs/` folder, reload the launchd expiry job, and check its log.
 
 ## Sources
 
