@@ -352,7 +352,7 @@ Keychain for the expiry job. Install and check the job before you need it, inclu
 playbook's after-a-wipe steps reload it:
 
 ```bash
-security add-generic-password -s sigkollect-elevate -a expire -T /usr/bin/security -w
+security add-generic-password -U -s sigkollect-elevate -a expire -T /usr/bin/security -w   # -U replaces an existing item
 LAB="$PWD"                           # this folder, as an absolute path
 mkdir -p logs                        # launchd writes the log here and does not create the folder
 sed "s#__LAB_DIR__#$LAB#g" tools/launchd/com.sigkollect.elevate-expire.plist \

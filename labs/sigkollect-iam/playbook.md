@@ -194,10 +194,38 @@ file does not hold, so after a fresh start:
 4. Check the `sigkollect` realm against the export: the browser flow is `sigkollect browser`, SSO
    Session Max is 8 hours, `security-admin-console` uses `sigkollect admin step-up`, `admin-cli`
    has direct access grants off, and the staff-facing clients carry the `employment-type` scope.
-5. Copy each client's new secret into `.env`, Bitwarden and the Keychain item.
-6. From this folder, run `python3 tools/jml.py --apply` to recreate the accounts. Everyone enrols MFA again, and admins register
-   passkeys again.
-7. Create the `logs/` folder, reload the launchd expiry job, and check its log.
+5. Copy each client's new secret into `.env` and Bitwarden, and replace the Keychain item:
+   `security add-generic-password -U -s sigkollect-elevate -a expire -T /usr/bin/security -w`
+   (it prompts for the secret; `-U` updates the existing item).
+6. From this folder, reload the launchd expiry job before anyone is elevated, so no elevation
+   runs without its removal. The job runs once at load. The check below waits up to 60 seconds
+   (one run takes a few seconds for this realm) for an `Expiry:` line written after the reload,
+   and prints `OK` or `STOP`. On `STOP`, fix the job before step 7:
+
+   ```bash
+   mkdir -p logs
+   launchctl bootout gui/$(id -u)/com.sigkollect.elevate-expire 2>/dev/null
+   touch logs/.reload-mark
+   result="STOP: launchctl could not load the job"
+   if launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sigkollect.elevate-expire.plist; then
+     result="STOP: no Expiry line after the reload within 60 seconds"
+     for i in $(seq 30); do
+       if [ logs/elevate-expire.log -nt logs/.reload-mark ] &&
+          last=$(tail -1 logs/elevate-expire.log) && [[ $last == *Expiry:* ]]; then
+         [[ $last == *FAILED* ]] && result="STOP: $last" || result="OK: $last"
+         break
+       fi
+       sleep 2
+     done
+   fi
+   echo "$result"
+   ```
+
+7. Run `python3 tools/jml.py --apply` to recreate the accounts. They have no
+   password. `breakglass` sets a one-time temporary password for the two `adm.` accounts, since no
+   admin can sign in yet; after that an admin, under a `users` elevation, does the same for each
+   person who needs to sign in. Each password is handed over in person. Each owner sets their own password at
+   first sign-in and then enrols MFA again; admins also register their passkeys again (D-109).
 
 ## Sources
 
