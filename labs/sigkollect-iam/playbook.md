@@ -195,7 +195,7 @@ file does not hold, so after a fresh start:
    Session Max is 8 hours, `security-admin-console` uses `sigkollect admin step-up`, `admin-cli`
    has direct access grants off, and the staff-facing clients carry the `employment-type` scope.
 5. Copy each client's new secret into `.env`, Bitwarden and the Keychain item.
-6. Run `jml.py --apply` to recreate the accounts. Everyone enrols MFA again, and admins register
+6. From this folder, run `python3 tools/jml.py --apply` to recreate the accounts. Everyone enrols MFA again, and admins register
    passkeys again.
 7. Create the `logs/` folder, reload the launchd expiry job, and check its log.
 
