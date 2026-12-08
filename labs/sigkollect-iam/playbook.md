@@ -25,7 +25,8 @@ page before you plan a purchase.
 | Just-in-time elevation | CTO approval in a file, at most 4 hours, removed by a job every 15 minutes | D-110, D-111, D-117 |
 | MFA and sessions | An authenticator for every account; 8-hour sign-in ceiling | D-112 |
 | Admin step-up | Password and passkey on the admin console, asked again after 10 minutes | D-113 to D-115 |
-| Attribute rule | Contractors get no customer data, decided by Keycloak Authorization Services | D-116 |
+| Attribute rule | Keycloak Authorization Services denies a contractor the customer data an employee in the same role may read (a decision; no app enforces it yet) | D-116 |
+| Built-in clients | Password grants switched off on `admin-cli`, which bypassed MFA and the admin step-up | D-121 |
 
 The decision numbers refer to the programme's decision log, which records the options, the choice
 and the reason for each.
@@ -44,6 +45,25 @@ and the reason for each.
 | Admin work | An eligible admin activates a role | The role's approver, for example the CTO | PIM activates the role for a set time, with MFA and a justification, then ends it |
 | Emergency | Every normal admin path has failed | Used by an authorised person; reviewed afterwards | Emergency access accounts sign in; every sign-in alerts |
 | Quarterly review | The schedule | Role owners, not line managers | Access reviews collect each reviewer's decision, on a recurring schedule |
+
+The privileged part of that table is the one most often done by hand, so here it is as a flow.
+The emergency path on the right is the only way to admin power without an approval, which is why
+every use of it raises an alert and a review.
+
+```mermaid
+flowchart TD
+    A["Admin needs to change something"] --> B{"Normal admin path works?"}
+    B -- yes --> C["Request: who, which profile, why, window of at most 4 hours"]
+    C --> D{"Role owner approves? (the CTO here)"}
+    D -- no --> X["No access"]
+    D -- yes --> E["Grant for the window, with MFA (PIM activation in Entra)"]
+    E --> F["Work in the admin console; re-sign-in after 10 idle minutes"]
+    F --> G["Window ends"]
+    G --> H["Rights removed automatically (PIM itself, or the lab's job within 15 minutes)"]
+    B -- no --> I["Break-glass account, from its separate store"]
+    I --> J["Sign-in alert to the security team"]
+    J --> K["Post-use review: was it a real emergency, what changed"]
+```
 
 ### Lab to Entra
 
@@ -74,6 +94,25 @@ and the reason for each.
 - **Separation of duties is one-directional per setting.** Marking package A incompatible with B
   does not mark B incompatible with A; you set both.
 
+## Principles
+
+- **Least privilege.** Each person, admin and service account holds only what the current task
+  needs. In the lab, the sync account cannot change admin roles, and the report account cannot
+  change anything.
+- **Segregation of duties.** No one person can complete a sensitive process alone, such as
+  requesting and approving a bank detail change. Block it where access is granted, and detect it
+  where access already exists.
+- **Just-in-time access.** Privilege exists only inside an approved window. A stolen admin account
+  outside that window has nothing to use.
+- **Deny by default.** No rule means no access. Keycloak's new authorization client allowed
+  everything until its default permission was deleted.
+- **Defence in depth on sign-in.** MFA for all, phishing-resistant MFA and a shorter re-prompt for
+  admins, and a minimum authentication level enforced by the server, not requested by the page.
+- **Attributes on top of roles.** Roles say what a job needs; attributes such as employment type
+  decide who may hold that role with sensitive data.
+- **Evidence over claims.** Every control has a test that shows it working, and a log that names
+  who did each change.
+
 ## Do's and don'ts
 
 **Do**
@@ -101,25 +140,6 @@ and the reason for each.
 - Don't keep two copies of one approval; an ambiguous approval should grant nothing.
 - Don't edit an HR or approval CSV in a spreadsheet app; it rewrites dates and line endings.
 - Don't use one elevation for a task its approval did not name.
-
-## Principles
-
-- **Least privilege.** Each person, admin and service account holds only what the current task
-  needs. In the lab, the sync account cannot change admin roles, and the report account cannot
-  change anything.
-- **Segregation of duties.** No one person can complete a sensitive process alone, such as
-  requesting and approving a bank detail change. Block it where access is granted, and detect it
-  where access already exists.
-- **Just-in-time access.** Privilege exists only inside an approved window. A stolen admin account
-  outside that window has nothing to use.
-- **Deny by default.** No rule means no access. Keycloak's new authorization client allowed
-  everything until its default permission was deleted.
-- **Defence in depth on sign-in.** MFA for all, phishing-resistant MFA and a shorter re-prompt for
-  admins, and a minimum authentication level enforced by the server, not requested by the page.
-- **Attributes on top of roles.** Roles say what a job needs; attributes such as employment type
-  decide who may hold that role with sensitive data.
-- **Evidence over claims.** Every control has a test that shows it working, and a log that names
-  who did each change.
 
 ## Lessons the lab taught
 
