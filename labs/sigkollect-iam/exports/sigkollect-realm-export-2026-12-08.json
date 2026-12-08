@@ -999,6 +999,7 @@
       "defaultClientScopes": [
         "web-origins",
         "acr",
+        "employment-type",
         "profile",
         "roles",
         "basic",
@@ -1016,6 +1017,10 @@
       "id": "41063219-3adb-4584-a1b2-353ca85cf914",
       "clientId": "admin-cli",
       "name": "${client_admin-cli}",
+      "description": "",
+      "rootUrl": "",
+      "adminUrl": "",
+      "baseUrl": "",
       "surrogateAuthRequired": false,
       "enabled": true,
       "alwaysDisplayInConsole": false,
@@ -1027,14 +1032,23 @@
       "consentRequired": false,
       "standardFlowEnabled": false,
       "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": true,
+      "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "publicClient": true,
       "frontchannelLogout": false,
       "protocol": "openid-connect",
       "attributes": {
+        "logout.confirmation.enabled": "false",
         "realm_client": "false",
-        "client.use.lightweight.access.token.enabled": "true"
+        "oidc.ciba.grant.enabled": "false",
+        "client.use.lightweight.access.token.enabled": "true",
+        "backchannel.logout.session.required": "false",
+        "standard.token.exchange.enabled": "false",
+        "oauth2.jwt.authorization.grant.enabled": "false",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "display.on.consent.screen": "false",
+        "backchannel.logout.revoke.offline.tokens": "false",
+        "dpop.bound.access.tokens": "false"
       },
       "authenticationFlowBindingOverrides": {},
       "fullScopeAllowed": true,
@@ -1141,29 +1155,11 @@
       "authenticationFlowBindingOverrides": {},
       "fullScopeAllowed": true,
       "nodeReRegistrationTimeout": -1,
-      "protocolMappers": [
-        {
-          "id": "83fa5e8a-2d6e-43c9-b0c4-fa00772612a7",
-          "name": "employment_type",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-attribute-mapper",
-          "consentRequired": false,
-          "config": {
-            "introspection.token.claim": "true",
-            "userinfo.token.claim": "true",
-            "user.attribute": "employment_type",
-            "id.token.claim": "true",
-            "lightweight.claim": "false",
-            "access.token.claim": "true",
-            "claim.name": "employment_type",
-            "jsonType.label": "String"
-          }
-        }
-      ],
       "defaultClientScopes": [
         "service_account",
         "web-origins",
         "acr",
+        "employment-type",
         "profile",
         "roles",
         "basic",
@@ -1614,6 +1610,36 @@
             "introspection.token.claim": "true",
             "access.token.claim": "true",
             "claim.name": "clientHost",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    },
+    {
+      "id": "d147f646-ef3d-4a4e-bd0d-cf59004e3735",
+      "name": "employment-type",
+      "description": "",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "include.in.openid.provider.metadata": "true",
+        "display.on.consent.screen": "true"
+      },
+      "protocolMappers": [
+        {
+          "id": "cf5b259d-326a-4ac4-bd6a-7c129e36162f",
+          "name": "employment_type",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "employment_type",
+            "id.token.claim": "true",
+            "lightweight.claim": "false",
+            "access.token.claim": "true",
+            "claim.name": "employment_type",
             "jsonType.label": "String"
           }
         }
@@ -2290,7 +2316,8 @@
     "roles",
     "web-origins",
     "acr",
-    "basic"
+    "basic",
+    "employment-type"
   ],
   "defaultOptionalClientScopes": [
     "offline_access",
