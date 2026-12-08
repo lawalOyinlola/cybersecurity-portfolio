@@ -194,10 +194,22 @@ file does not hold, so after a fresh start:
 4. Check the `sigkollect` realm against the export: the browser flow is `sigkollect browser`, SSO
    Session Max is 8 hours, `security-admin-console` uses `sigkollect admin step-up`, `admin-cli`
    has direct access grants off, and the staff-facing clients carry the `employment-type` scope.
-5. Copy each client's new secret into `.env`, Bitwarden and the Keychain item.
-6. From this folder, run `python3 tools/jml.py --apply` to recreate the accounts. Everyone enrols MFA again, and admins register
-   passkeys again.
-7. Create the `logs/` folder, reload the launchd expiry job, and check its log.
+5. Copy each client's new secret into `.env` and Bitwarden, and replace the Keychain item:
+   `security add-generic-password -U -s sigkollect-elevate -a expire -T /usr/bin/security -w`
+   (it prompts for the secret; `-U` updates the existing item).
+6. From this folder, run `python3 tools/jml.py --apply` to recreate the accounts. They have no
+   password. `breakglass` sets a one-time temporary password for the two `adm.` accounts, since no
+   admin can sign in yet; after that an admin, under a `users` elevation, does the same for each
+   person who needs to sign in. Each password is handed over in person. Each owner sets their own password at
+   first sign-in and then enrols MFA again; admins also register their passkeys again (D-109).
+7. Create the `logs/` folder and reload the launchd expiry job. If it is still loaded, unload it
+   first, then load it and read the log:
+
+   ```bash
+   launchctl bootout gui/$(id -u)/com.sigkollect.elevate-expire 2>/dev/null
+   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sigkollect.elevate-expire.plist
+   sleep 5; tail -3 logs/elevate-expire.log
+   ```
 
 ## Sources
 
