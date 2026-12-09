@@ -6,7 +6,7 @@ live in that private workspace. Change the rules there first, then copy them her
 
 These rules apply to every lab in the SigKollect programme: the company brief, the GRC labs, the IAM
 lab, the Litir lab, and the cloud and SOC labs that follow. They apply in this folder, in
-`content/labs/`, and in the lab folders in `~/Desktop/projects/cybersecurity-portfolio/labs/`.
+`content/labs/`, and in the lab folders in `~/Projects/cybersecurity-portfolio/labs/`.
 
 Lawal builds these labs to learn. The agent is a guide, not the decision-maker.
 
