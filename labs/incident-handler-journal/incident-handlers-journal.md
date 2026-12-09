@@ -365,7 +365,7 @@ consistent every time.
 
 This is the complete, running incident handler's journal for my Google
 Cybersecurity Certificate work. A frozen two-entry snapshot, produced as the
-deliverable for the [phishing incident response lab](../phishing-incident-response/analysis.md)
+deliverable for the [phishing incident response lab](../phishing-incident-response/README.md)
 task, is preserved as
 [`incident-handlers-journal.pdf`](../phishing-incident-response/incident-handlers-journal.pdf).
 The scenarios, lab environments, sample capture, alert ticket, and journal template
@@ -391,5 +391,5 @@ analysis, the reflection, and all entries in this journal are my own work.
 
 Related labs in this portfolio:
 
-- **Entries 2 and 5:** [Phishing incident response: playbook triage and IoC analysis](../phishing-incident-response/analysis.md)
-- **Entries 3 and 4:** [Network traffic analysis and incident reporting](../network-traffic-analysis/analysis.md) (applied tcpdump and Wireshark investigations with saved deliverables)
+- **Entries 2 and 5:** [Phishing incident response: playbook triage and IoC analysis](../phishing-incident-response/README.md)
+- **Entries 3 and 4:** [Network traffic analysis and incident reporting](../network-traffic-analysis/README.md) (applied tcpdump and Wireshark investigations with saved deliverables)

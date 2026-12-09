@@ -105,8 +105,8 @@ and secure management via SSH-only administration. It also shows the judgement t
 name a control's limitation out loud, treating the stateless ACL as an
 approximation of stateful filtering rather than overstating it. The least-privilege
 and segmentation thinking here is the network-layer counterpart to the
-access-control work in the [Data Leak & Least Privilege](../data-leak-least-privilege/analysis.md)
-lab and the paper hardening controls in the [Network Hardening Assessment](../network-hardening-assessment/analysis.md).
+access-control work in the [Data Leak & Least Privilege](../access-control-least-privilege/data-leak-least-privilege/README.md)
+lab and the paper hardening controls in the [Network Hardening Assessment](../network-hardening-assessment/README.md).
 
 ## 📂 Source materials
 

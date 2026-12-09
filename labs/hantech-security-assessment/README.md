@@ -18,7 +18,7 @@ and a one-page executive summary for non-technical leaders.
 
 The target was a deliberately vulnerable practice machine in my own virtual lab.
 It is the same Metasploitable 2 target that I took to root in the [Apple Silicon
-pentest lab](../apple-silicon-pentest-lab/analysis.md). That lab shows the
+pentest lab](../apple-silicon-pentest-lab/README.md). That lab shows the
 attacker's side of this machine. This case study shows the assessor's side: what
 to fix first, why, and how to stop the same causes from coming back.
 
@@ -124,7 +124,7 @@ inside what our evidence showed. Leading the group added a second skill: teach
 each step live, set one standard for every draft, and collate the group's work
 into one report.
 
-Read it with the [pentest lab](../apple-silicon-pentest-lab/analysis.md) on the
+Read it with the [pentest lab](../apple-silicon-pentest-lab/README.md) on the
 same target. The lab shows how the machine falls. This report shows what to fix
 first and how to keep the causes from coming back.
 

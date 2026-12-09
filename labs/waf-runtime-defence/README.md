@@ -200,7 +200,7 @@ The private engineering record, including the running lab, its credentials, the
 raw audit logs, and the application defect, stays out of this repository. This
 lab includes what documents the method without exposing the product:
 
-- **[analysis.md](./analysis.md):** this writeup.
+- **[README.md](./README.md):** this writeup.
 - **[Published blog post](https://lawaloyinlola.com/blog/what-my-waf-actually-blocked)**
   and **[LinkedIn briefing](https://lnkd.in/p/d_SXgSJ3):** the public write-ups of
   what the WAF actually blocked, missed, and broke.

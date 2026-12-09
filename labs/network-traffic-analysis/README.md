@@ -20,10 +20,10 @@ that carry directly into application and pipeline security.
 
 | # | Investigation | Evidence | Finding | Key control |
 |---|---|---|---|---|
-| 1 | [DNS service outage](./dns-service-outage/analysis.md) | tcpdump DNS/ICMP capture | DNS server reachable but not answering on port 53 | Service and firewall diagnosis |
-| 2 | [SYN flood denial of service](./syn-flood-dos/analysis.md) | Wireshark TCP/HTTP capture | Direct DoS from a single source flooding half-open connections | Containment and its limits (IP spoofing) |
-| 3 | [Brute force attack and malware redirect](./brute-force-malware-redirect/analysis.md) | tcpdump DNS/HTTP capture, helpdesk reports, source review | Default admin password brute forced, then malware redirect injected | Two-factor / MFA on privileged logins |
-| 4 | [ICMP flood, NIST CSF analysis](./nist-csf-icmp-flood/analysis.md) | Incident brief | ICMP flood DoS through an unconfigured firewall | Firewall hardening across all five NIST CSF functions |
+| 1 | [DNS service outage](./dns-service-outage/README.md) | tcpdump DNS/ICMP capture | DNS server reachable but not answering on port 53 | Service and firewall diagnosis |
+| 2 | [SYN flood denial of service](./syn-flood-dos/README.md) | Wireshark TCP/HTTP capture | Direct DoS from a single source flooding half-open connections | Containment and its limits (IP spoofing) |
+| 3 | [Brute force attack and malware redirect](./brute-force-malware-redirect/README.md) | tcpdump DNS/HTTP capture, helpdesk reports, source review | Default admin password brute forced, then malware redirect injected | Two-factor / MFA on privileged logins |
+| 4 | [ICMP flood, NIST CSF analysis](./nist-csf-icmp-flood/README.md) | Incident brief | ICMP flood DoS through an unconfigured firewall | Firewall hardening across all five NIST CSF functions |
 
 ## What this set demonstrates
 

@@ -1,6 +1,6 @@
 # Evidence Index
 
-Screenshots supporting the findings in [`../analysis.md`](../analysis.md).
+Screenshots supporting the findings in [`../README.md`](../README.md).
 
 Each entry below names the file, what it has to show, and which finding it
 carries. All five frames are present.
