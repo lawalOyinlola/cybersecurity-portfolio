@@ -18,7 +18,7 @@ The rules I hold every lab to: I only test what I own or have written permission
 
 - **Application Security:** OWASP Top 10, secure code review, dependency and vulnerability management, threat modeling, WAF tuning and virtual patching
 - **DevSecOps:** CI/CD security pipelines, SAST and DAST, secrets scanning, GitHub Actions
-- **Identity & Cloud:** identity lifecycle (joiners, movers, leavers), RBAC with segregation of duties, privileged access and just-in-time elevation, MFA and step-up authentication in Keycloak, authentication mechanics (OAuth2/OIDC, tokens, sessions), Microsoft Entra ID, Azure security fundamentals
+- **Identity & Cloud:** identity lifecycle (joiners, movers, leavers), RBAC with segregation of duties, privileged access and just-in-time elevation, MFA and step-up authentication in Keycloak, authentication mechanics (OAuth2/OIDC, tokens, sessions); Microsoft Entra ID equivalents mapped in the [identity playbook](./labs/sigkollect-iam/playbook.md), with a hands-on Azure lab planned
 - **Offensive testing & detection:** penetration testing in my own lab, SIEM and intrusion detection, detection rules mapped to MITRE ATT&CK
 - **Foundations:** Threat and incident analysis, NIST CSF, risk assessment, Linux CLI, SQL, core network protocols (TCP/IP, DNS, HTTP/S)
 
@@ -43,7 +43,7 @@ I build full-stack, and that is the foundation I build security on: I can follow
 
 ## 🧪 Projects, Labs & Case Studies
 
-Documented using the **CAR (Context, Action, Result)** framework, grouped by theme. Each lab's write-up is the `README.md` in its folder, so a link to the folder opens on it. A grouped lab (several investigations under one theme) has one `README.md` that links to a folder per investigation. The step-by-step guides for the labs I built myself are published on the site, and the [interactive labs map](https://lawaloyinlola.com/security/labs) shows how they connect.
+Grouped by theme. The newer write-ups open with a two-minute view of the result and its evidence, then the context, the steps, the findings and the limits; the earlier ones follow **CAR (Context, Action, Result)**. Each lab's write-up is the `README.md` in its folder, so a link to the folder opens on it. A grouped lab (several investigations under one theme) has one `README.md` that links to a folder per investigation. The step-by-step guides for the labs I built myself are published on the site, and the [interactive labs map](https://lawaloyinlola.com/security/labs) shows how they connect.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/evidence-map-dark.svg">
@@ -66,7 +66,7 @@ The core of my work: securing real software and its delivery pipeline.
 - **[ADT Home Security Data Breach](./labs/incident-response-adt/README.md)**: Architectural breakdown of the April 2026 voice phishing (vishing) intrusion, its impact on SSO identity controls, and customer PII remediation.
 - **[Network Traffic & Incident Analysis](./labs/network-traffic-analysis/)**: Four grouped investigations: packet-capture analysis of a DNS service outage, a SYN flood denial of service, and a brute-force attack with malware redirect, plus a full NIST CSF analysis of an ICMP flood, each tracing evidence to root cause and remediation.
 - **[Phishing Incident Response (Playbook Triage & IoC Analysis)](./labs/phishing-incident-response/README.md)**: Level-one SOC triage of a phishing alert (ticket A-2703) worked through a defined playbook to an auditable escalate decision, then VirusTotal IoC analysis of the malicious attachment mapped onto the Pyramid of Pain and MITRE ATT&CK. One intrusion, traced from alert to durable detection.
-- **[Incident Handler's Journal](./labs/incident-handler-journal/incident-handlers-journal.md)**: A running nine-entry journal spanning the certificate work: two 5 W's incident investigations (ransomware, phishing) and six hands-on cybersecurity-tool entries (Wireshark, tcpdump, VirusTotal, Suricata, Splunk, and Chronicle), closed by a reflection on the learning journey.
+- **[Incident Handler's Journal](./labs/incident-handler-journal/)**: A running nine-entry journal spanning the certificate work: two 5 W's incident investigations (ransomware, phishing) and six hands-on cybersecurity-tool entries (Wireshark, tcpdump, VirusTotal, Suricata, Splunk, and Chronicle), closed by a reflection on the learning journey.
 
 ### 📋 Governance, Risk & Compliance
 
@@ -90,7 +90,7 @@ The core of my work: securing real software and its delivery pipeline.
 
 The labs map on the site lists these as planned. Each one gets an entry here when it is published.
 
-- **AI assistant:** inject an AI feature, then contain it. This is the third AppSec lab, after the pipeline and the WAF.
+- **AI assistant (in progress):** Litir Triage, a phishing triage assistant for SigKollect: a deterministic email analyzer first, then an LLM assistant that is attacked through the emails it reads and contained by design. The third AppSec lab, after the pipeline and the WAF.
 - **AI-augmented SOC:** dashboards, network inventory, and AI-assisted triage on top of the detection stack.
 - **Azure:** a cloud foundation (tenant and logging), then securing a RAG application.
 
@@ -121,7 +121,9 @@ Security posts from [the blog](https://lawaloyinlola.com/blog), newest first. Ea
 ### 🔒 Security Certifications
 
 - **Google Cybersecurity Professional Certificate**: Completed (Coursera) · [Verify credential](https://coursera.org/verify/professional-cert/PZZDNMRKGNAL) · [Credly badge](https://www.credly.com/badges/99d514e9-c306-4f55-95db-efd37a099b53/public_url)
-- **CompTIA Security+**: Target 2026 (foundational baseline)
+- **TryHackMe Pre Security** and **Cyber Security 101** learning paths: Completed 26 September 2026 · [Profile](https://tryhackme.com/p/yer0NemeXiX)
+- **TryHackMe Security Engineer** learning path: In progress
+- **CompTIA Security+**: Preparing (not yet sat)
 - **Microsoft SC-300, Identity & Access Administrator**: Planned
 - **Microsoft SC-500, Cloud & AI Security Engineer**: Planned (destination)
 
