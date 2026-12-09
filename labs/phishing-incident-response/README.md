@@ -105,7 +105,7 @@ Artifacts in this folder:
 
 - **[alert-ticket.pdf](./alert-ticket.pdf):** the auditable ticket, escalated Open → Investigating → Escalated with documented reasoning.
 - **[ioc-analysis-pyramid-of-pain.pdf](./ioc-analysis-pyramid-of-pain.pdf):** the VirusTotal IoC analysis mapped onto the Pyramid of Pain.
-- **[incident-handlers-journal.pdf](./incident-handlers-journal.pdf):** the incident handler's journal as it stood for this lab (a two-entry snapshot). The complete running journal is maintained in [`labs/incident-handler-journal/`](../incident-handler-journal/incident-handlers-journal.md).
+- **[incident-handlers-journal.pdf](./incident-handlers-journal.pdf):** the incident handler's journal as it stood for this lab (a two-entry snapshot). The complete running journal is maintained in [`labs/incident-handler-journal/`](../incident-handler-journal/).
 
 The editable sources live in [`source/`](./source/):
 
