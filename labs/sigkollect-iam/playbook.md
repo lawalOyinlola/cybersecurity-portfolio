@@ -3,7 +3,7 @@
 This playbook takes what the SigKollect identity lab built by hand in Keycloak and sets it against
 how a company runs the same controls with Microsoft Entra ID. It covers who approves what, the
 do's and don'ts, the principles behind them, and the lessons the lab taught. The lab itself is in
-[analysis.md](./analysis.md) and on two lab pages:
+[README.md](./README.md) and on two lab pages:
 [joiners, movers and leavers](https://lawaloyinlola.com/security/labs/sigkollect-joiners-movers-leavers)
 and [privileged access and MFA](https://lawaloyinlola.com/security/labs/sigkollect-privileged-access).
 
@@ -174,7 +174,7 @@ flowchart TD
 
 ## After a wipe
 
-The Source materials section of [analysis.md](./analysis.md) runs the set-up. A wipe (`docker compose down -v`) loses what the realm import
+The Source materials section of [README.md](./README.md) runs the set-up. A wipe (`docker compose down -v`) loses what the realm import
 file does not hold, so after a fresh start:
 
 1. **Before the first start**, choose the realm source. `realm/` must hold one file only, because

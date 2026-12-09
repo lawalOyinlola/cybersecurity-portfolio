@@ -10,8 +10,8 @@ happened to light up.
 ## Context
 
 This lab sits on the same isolated Apple Silicon network as the
-[pentest lab](../apple-silicon-pentest-lab/analysis.md) and reuses the Wazuh SIEM
-from the [Wazuh and VirusTotal lab](../wazuh-virustotal-response/analysis.md). It
+[pentest lab](../apple-silicon-pentest-lab/README.md) and reuses the Wazuh SIEM
+from the [Wazuh and VirusTotal lab](../wazuh-virustotal-response/README.md). It
 is a bridge rather than a track of its own, because it borrows the offensive
 tooling from one side and the detection stack from the other. The runnable
 step-by-step guide is published on the site; this writeup is the analysis and
@@ -136,7 +136,7 @@ The runnable build, with the configuration and the campaign content, is kept on
 the site rather than mirrored here. This folder holds what documents the method
 and its evidence:
 
-- **[analysis.md](./analysis.md):** this writeup.
+- **[README.md](./README.md):** this writeup.
 - **[Published lab guide](https://lawaloyinlola.com/security/labs/phishing-simulation-lab):**
   the full step-by-step build and detection, with the screenshot evidence of one
   click seen from both sides.

@@ -37,11 +37,11 @@ published, as evidence that the attack and the control both work in a lab enviro
 
 | Event | What happened | Evidence lab |
 |---|---|---|
-| E-1 | A forgotten server on an unsupported OS, holding payout reports | [Pentest lab](../apple-silicon-pentest-lab/analysis.md) |
-| E-2 | A critical framework fix took five weeks to reach production | [CI/CD pipeline](../cicd-security-pipeline/analysis.md) |
-| E-3 | SQL injection probes against the payment-link page, logs kept 14 days | [WAF lab](../waf-runtime-defence/analysis.md) |
-| E-4 | A support agent entered a password on a phishing page, no MFA | [Phishing bridge](../phishing-simulation-lab/analysis.md) |
-| E-5 | Nobody could say how a brute-force attack would be detected | [Wazuh detection](../wazuh-virustotal-response/analysis.md) |
+| E-1 | A forgotten server on an unsupported OS, holding payout reports | [Pentest lab](../apple-silicon-pentest-lab/README.md) |
+| E-2 | A critical framework fix took five weeks to reach production | [CI/CD pipeline](../cicd-security-pipeline/README.md) |
+| E-3 | SQL injection probes against the payment-link page, logs kept 14 days | [WAF lab](../waf-runtime-defence/README.md) |
+| E-4 | A support agent entered a password on a phishing page, no MFA | [Phishing bridge](../phishing-simulation-lab/README.md) |
+| E-5 | Nobody could say how a brute-force attack would be detected | [Wazuh detection](../wazuh-virustotal-response/README.md) |
 
 I played the role of an external consultant from my company, IAM <a href="https://lawaloyinlola.com" aria-label="LAWAL">⅃AWA⅃</a> Ltd. The engagement is as
 fictional as the client.

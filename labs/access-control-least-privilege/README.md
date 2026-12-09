@@ -9,8 +9,8 @@ once), the other is a lifecycle failure (access that was never revoked).
 
 | # | Investigation | Root cause | Controls mapped |
 |---|---|---|---|
-| 1 | [Data leak and least privilege](./data-leak-least-privilege/analysis.md) | An entire internal folder shared instead of the one file needed, and never revoked after the meeting | AC-6 (least privilege) |
-| 2 | [Orphaned contractor account](./orphaned-account-access-review/analysis.md) | A contractor's Admin account left active nearly four years after the engagement ended | AC-6, AC-2, PS-4, PS-5 |
+| 1 | [Data leak and least privilege](./data-leak-least-privilege/README.md) | An entire internal folder shared instead of the one file needed, and never revoked after the meeting | AC-6 (least privilege) |
+| 2 | [Orphaned contractor account](./orphaned-account-access-review/README.md) | A contractor's Admin account left active nearly four years after the engagement ended | AC-6, AC-2, PS-4, PS-5 |
 
 ## What this set demonstrates
 

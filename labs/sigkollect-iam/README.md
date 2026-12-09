@@ -14,7 +14,7 @@ the same controls in Microsoft Entra ID.
 ## ⏱️ Two-minute view
 
 - **The situation.** SigKollect's IT lead creates accounts on request in Slack, with no reviews, and
-  IT is not always told about leavers. [Lab 2](../sigkollect-risk/analysis.md) scored that as three
+  IT is not always told about leavers. [Lab 2](../sigkollect-risk/README.md) scored that as three
   risks: leavers keep their access (R-09), access wider than the work needs (R-10), and staff who
   misuse customer data through broad access (R-11).
 - **What I built.** Keycloak 26.8.2 and PostgreSQL 18 in Docker Compose, in production mode and on
@@ -50,8 +50,8 @@ the same controls in Microsoft Entra ID.
 ## 📖 Context
 
 SigKollect is invented, and so is everyone in it: a Lagos payments company of about 150 people
-with merchants in Nigeria and the EU. [Lab 1](../sigkollect-governance/analysis.md) gave it a
-governance pack and [lab 2](../sigkollect-risk/analysis.md) a risk register. The brief describes
+with merchants in Nigeria and the EU. [Lab 1](../sigkollect-governance/README.md) gave it a
+governance pack and [lab 2](../sigkollect-risk/README.md) a risk register. The brief describes
 identity today in two sentences: IT "creates accounts on request in Slack. No reviews", and the
 HR system "records joiners and leavers. IT is not always told".
 
