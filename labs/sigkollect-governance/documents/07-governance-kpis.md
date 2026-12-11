@@ -33,7 +33,7 @@ Targets below are for the charter dates (28 February to 30 April 2027), then for
 | 7 | Leaver access removed on time | Leavers whose 5-working-day deadline fell this month and whose access was removed by then in every system where they held an account, shown by a timestamped removal record ÷ all leavers whose deadline fell this month. Leavers still inside their 5 days are reported separately as pending | 100% (objective e) | KPI | Protect | Head of People leaver list. Proof: timestamped removal records (the identity provider's audit log, and the removal log of each system with its own accounts) dated by the deadline. Account state and IT tickets back this up, but do not prove when access was removed | Security lead | Risk review monthly |
 | 8 | Access review complete | Systems with customer or payment data reviewed this quarter ÷ all such systems | 100% each quarter (RACI row 11) | KPI | Protect | Access review records | Security lead | Steering committee quarterly |
 | 9 | Critical vulnerabilities fixed on time | Critical vulnerabilities fixed within the target days ÷ all critical vulnerabilities found | 95% within 72 hours if actively exploited, 7 days for internet-facing systems, 14 days for internal systems | KPI | Protect | Scanner and ticket data | CTO | Risk review monthly, steering committee monthly |
-| 10 | Training complete | Staff who finished the yearly security awareness training ÷ all staff. New joiners: essentials module before access to customer data or by the end of the first week, whichever comes first, full course within 2 months | 95% of staff each year. 100% of new joiners on both new-joiner deadlines | KPI | Protect | Training platform | Head of People | Steering committee quarterly |
+| 10 | Training complete | Staff who finished the yearly security awareness training ÷ all staff. New joiners: essentials module before access to customer data, and no later than the end of the first week, full course within 2 months | 95% of staff each year. 100% of new joiners on both new-joiner deadlines | KPI | Protect | Training platform | Head of People | Steering committee quarterly |
 | 11 | Suspected incidents reported on time | Suspected incidents that reached the security lead within 1 hour ÷ all suspected incidents | 100% (the governance cadence, part 3) | KPI | Respond | Incident log | Security lead | Incident review, steering committee monthly |
 | 12 | Regulator notifications on time | Notifications sent within the legal time limit ÷ notifications required | 100% (risk appetite row 2) | KRI | Respond | Incident log, Compliance records | Head of Compliance | Board quarterly |
 | 13 | Unplanned downtime | Minutes of unplanned downtime this month, Checkout and Partner API | 30 minutes or less (risk appetite row 3) | KRI | Recover | Monitoring | CTO | Steering committee monthly |
@@ -66,10 +66,9 @@ the steering committee and the risk review.
    fix nor an approved workaround is in place by then, it is a risk outside the appetite and goes to
    the CEO (governance cadence, part 3).
 2. **Measure 10.** New joiners finish a short essentials module (spotting phishing, reporting an
-   incident within 1 hour, handling customer data) before they get access to customer data or
-   by the end of their first week, whichever comes first, with no exceptions. They finish the full
-   course within 2 months. New joiners are the easiest phishing targets (E-4), so the important part
-   comes first.
+   incident within 1 hour, handling customer data) before they get access to customer data, and
+   no later than the end of their first week, with no exceptions. They finish the full course within
+   2 months. New joiners are the easiest phishing targets (E-4), so the important part comes first.
 3. **Detect has no measure yet.** SigKollect cannot measure detection today (E-5). A measure with no
    way to collect it would show red in every report and tell the board nothing new. A Detect
    measure, such as the time from an attack starting to an alert, is added when the detection work
