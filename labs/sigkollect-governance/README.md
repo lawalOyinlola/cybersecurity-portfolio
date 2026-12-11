@@ -20,8 +20,8 @@ against primary legal texts.
   pack follows its stricter reading and reports cyber incidents to the CBN within 24 hours), a payment gateway is a PCI DSS
   service provider, not a merchant, and the Cybercrimes Act asks for an immediate report to ngCERT,
   with 72 hours only as the point where not reporting becomes an offence.
-- **The deliverable.** A 44-page [governance pack (PDF)](./sigkollect-governance-pack-v1.1.pdf),
-  with the editable [DOCX](./source/sigkollect-governance-pack-v1.1.docx) and each document as
+- **The deliverable.** A 44-page [governance pack (PDF)](./sigkollect-governance-pack-v1.2.pdf),
+  with the editable [DOCX](./source/sigkollect-governance-pack-v1.2.docx) and each document as
   Markdown in [`documents/`](./documents/).
 
 ## 📖 Context
@@ -87,10 +87,10 @@ every decision in the pack.
 ## ✅ Result
 
 <p align="center">
-  <a href="./sigkollect-governance-pack-v1.1.pdf"><img src="./preview.png" alt="Cover of the SigKollect Information Security Governance Pack, version 1.1, issued for approval on 27 November 2026, prepared by Lawal Oyinlola, with a worn red stamp reading Fictional, lab exercise." width="420"></a>
+  <a href="./sigkollect-governance-pack-v1.2.pdf"><img src="./preview.png" alt="Cover of the SigKollect Information Security Governance Pack, version 1.1, issued for approval on 27 November 2026, prepared by Lawal Oyinlola, with a worn red stamp reading Fictional, lab exercise." width="420"></a>
 </p>
 
-_Full deliverable: [SigKollect Information Security Governance Pack v1.1 (PDF)](./sigkollect-governance-pack-v1.1.pdf)_
+_Full deliverable: [SigKollect Information Security Governance Pack v1.2 (PDF)](./sigkollect-governance-pack-v1.2.pdf)_
 
 The regulatory assessment produced the findings that matter most outside the lab:
 
@@ -174,8 +174,8 @@ and access with Keycloak (lab 3), and an AI assistant that the AI use policy wil
 
 ## 📂 Source materials
 
-- [`sigkollect-governance-pack-v1.1.pdf`](./sigkollect-governance-pack-v1.1.pdf): the full pack.
-- [`source/sigkollect-governance-pack-v1.1.docx`](./source/sigkollect-governance-pack-v1.1.docx):
+- [`sigkollect-governance-pack-v1.2.pdf`](./sigkollect-governance-pack-v1.2.pdf): the full pack.
+- [`source/sigkollect-governance-pack-v1.2.docx`](./source/sigkollect-governance-pack-v1.2.docx):
   editable copy. The diagrams are in the PDF only.
 - [`documents/`](./documents/): the ten documents as Markdown, with the three diagrams as SVG.
 - [`CLAUDE.md`](./CLAUDE.md): the learning-mode rules I set for the AI assistant across this
