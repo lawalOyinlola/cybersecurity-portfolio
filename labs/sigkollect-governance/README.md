@@ -87,7 +87,7 @@ every decision in the pack.
 ## ✅ Result
 
 <p align="center">
-  <a href="./sigkollect-governance-pack-v1.2.pdf"><img src="./preview.png" alt="Cover of the SigKollect Information Security Governance Pack, version 1.1, issued for approval on 27 November 2026, prepared by Lawal Oyinlola, with a worn red stamp reading Fictional, lab exercise." width="420"></a>
+  <a href="./sigkollect-governance-pack-v1.2.pdf"><img src="./preview.png" alt="Cover of the SigKollect Information Security Governance Pack, version 1.2, issued for approval on 11 December 2026, prepared by Lawal Oyinlola, with a worn red stamp reading Fictional, lab exercise." width="420"></a>
 </p>
 
 _Full deliverable: [SigKollect Information Security Governance Pack v1.2 (PDF)](./sigkollect-governance-pack-v1.2.pdf)_
